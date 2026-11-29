@@ -1,0 +1,20 @@
+[
+  {
+    "id": "med-2",
+    "name": "Vitamin D3 60K",
+    "dosage": "1 Capsule",
+    "slot": "Afternoon",
+    "timing": "After Lunch (1:30 PM)",
+    "purpose": "Bone strength and immunity support",
+    "taken": false
+  },
+  {
+    "id": "med-3",
+    "name": "Pantoprazole 40mg",
+    "dosage": "1 Tablet",
+    "slot": "Night",
+    "timing": "Before Dinner (8:00 PM)",
+    "purpose": "Acidity and stomach acid control",
+    "taken": false
+  }
+]
