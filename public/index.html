@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ParchaVani — Voice Medicine & Prescription Assistant</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-badge">PV</span>
+      <div>
+        <h1>ParchaVani</h1>
+        <p>Voice-First Medicine & Prescription Reminder Assistant</p>
+      </div>
+    </div>
+    <div class="adherence-pill" id="adherenceBadge">Adherence: 0%</div>
+  </header>
+
+  <main class="container">
+    <!-- Voice Command & Quick Add Section -->
+    <section class="card voice-card">
+      <div class="card-header">
+        <h2>Speak or Add Medicine</h2>
+        <button id="voiceBtn" class="btn btn-voice" type="button">
+          🎤 Speak Medicine
+        </button>
+      </div>
+      <p id="voiceStatus" class="hint">
+        Tap "Speak Medicine" and say e.g. <em>"Add Paracetamol 500mg for Morning after breakfast"</em>, or fill below:
+      </p>
+
+      <form id="medForm" class="med-form">
+        <input type="text" id="medName" placeholder="Medicine Name (e.g., Dolo 650)" required />
+        <input type="text" id="medDosage" placeholder="Dosage (e.g., 1 Tablet)" value="1 Tablet" />
+        <select id="medSlot">
+          <option value="Morning">Morning</option>
+          <option value="Afternoon">Afternoon</option>
+          <option value="Night">Night</option>
+        </select>
+        <input type="text" id="medTiming" placeholder="Timing (e.g., After Breakfast)" value="After Meal" />
+        <button type="submit" class="btn btn-primary">+ Add Schedule</button>
+      </form>
+    </section>
+
+    <!-- AI / Offline Medicine Explainer -->
+    <section class="card explainer-card">
+      <div class="card-header">
+        <h2>Parcha Explainer (Read & Listen)</h2>
+        <button id="speakGuideBtn" class="btn btn-secondary" type="button">🔊 Read Aloud</button>
+      </div>
+      <div class="explainer-input">
+        <input type="text" id="explainQuery" placeholder="Enter medicine name to understand use & precautions..." />
+        <button id="explainBtn" class="btn btn-primary" type="button">Explain</button>
+      </div>
+      <div id="explainResult" class="explain-box hidden"></div>
+    </section>
+
+    <!-- Daily Medicine Slots -->
+    <section class="slots-grid">
+      <div class="card slot-col">
+        <h3>🌅 Morning</h3>
+        <div id="MorningList" class="med-list"></div>
+      </div>
+      <div class="card slot-col">
+        <h3>☀️ Afternoon</h3>
+        <div id="AfternoonList" class="med-list"></div>
+      </div>
+      <div class="card slot-col">
+        <h3>🌙 Night</h3>
+        <div id="NightList" class="med-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
