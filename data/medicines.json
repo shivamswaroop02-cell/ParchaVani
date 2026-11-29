@@ -1,5 +1,14 @@
 [
   {
+    "id": "med-1",
+    "name": "Paracetamol 650mg (Dolo 650)",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "After Breakfast (9:00 AM)",
+    "purpose": "Fever and mild to moderate body pain relief",
+    "taken": false
+  },
+  {
     "id": "med-2",
     "name": "Vitamin D3 60K",
     "dosage": "1 Capsule",
@@ -12,9 +21,207 @@
     "id": "med-3",
     "name": "Pantoprazole 40mg",
     "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "Before Breakfast (7:30 AM)",
+    "purpose": "Acidity, gas, and stomach acid control",
+    "taken": false
+  },
+  {
+    "id": "med-4",
+    "name": "Cetirizine 10mg",
+    "dosage": "1 Tablet",
+    "slot": "Night",
+    "timing": "After Dinner (9:30 PM)",
+    "purpose": "Allergy, sneezing, and runny nose relief",
+    "taken": false
+  },
+  {
+    "id": "med-5",
+    "name": "Azithromycin 500mg",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (2:00 PM)",
+    "purpose": "Bacterial throat and respiratory infections",
+    "taken": false
+  },
+  {
+    "id": "med-6",
+    "name": "Amoxicillin 500mg",
+    "dosage": "1 Capsule",
+    "slot": "Morning",
+    "timing": "After Breakfast (9:00 AM)",
+    "purpose": "Bacterial infection treatment",
+    "taken": false
+  },
+  {
+    "id": "med-7",
+    "name": "Ibuprofen 400mg",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (1:30 PM)",
+    "purpose": "Muscle pain, headache, and inflammation",
+    "taken": false
+  },
+  {
+    "id": "med-8",
+    "name": "Metformin 500mg",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "With Breakfast (8:30 AM)",
+    "purpose": "Blood sugar control in Type 2 diabetes",
+    "taken": false
+  },
+  {
+    "id": "med-9",
+    "name": "Amlodipine 5mg",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "After Breakfast (9:00 AM)",
+    "purpose": "High blood pressure (hypertension) control",
+    "taken": false
+  },
+  {
+    "id": "med-10",
+    "name": "Atorvastatin 10mg",
+    "dosage": "1 Tablet",
+    "slot": "Night",
+    "timing": "After Dinner (9:00 PM)",
+    "purpose": "Cholesterol control and heart health",
+    "taken": false
+  },
+  {
+    "id": "med-11",
+    "name": "Montelukast + Levocetirizine",
+    "dosage": "1 Tablet",
+    "slot": "Night",
+    "timing": "Before Sleep (10:00 PM)",
+    "purpose": "Seasonal allergies, asthma, and sinus relief",
+    "taken": false
+  },
+  {
+    "id": "med-12",
+    "name": "Vitamin B-Complex (Becosules)",
+    "dosage": "1 Capsule",
+    "slot": "Morning",
+    "timing": "After Breakfast (9:00 AM)",
+    "purpose": "Energy boost, mouth ulcers, and nerve health",
+    "taken": false
+  },
+  {
+    "id": "med-13",
+    "name": "Calcium + Vitamin D3 (Shelcal 500)",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (2:00 PM)",
+    "purpose": "Bone density and joint strength",
+    "taken": false
+  },
+  {
+    "id": "med-14",
+    "name": "Vitamin C 500mg (Limcee)",
+    "dosage": "1 Chewable Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (1:30 PM)",
+    "purpose": "Immunity booster and skin recovery",
+    "taken": false
+  },
+  {
+    "id": "med-15",
+    "name": "Omeprazole 20mg",
+    "dosage": "1 Capsule",
     "slot": "Night",
     "timing": "Before Dinner (8:00 PM)",
-    "purpose": "Acidity and stomach acid control",
+    "purpose": "Heartburn and acid reflux prevention",
+    "taken": false
+  },
+  {
+    "id": "med-16",
+    "name": "Ondansetron 4mg",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "Before Breakfast (8:00 AM)",
+    "purpose": "Nausea and vomiting control",
+    "taken": false
+  },
+  {
+    "id": "med-17",
+    "name": "ORS Electrolyte Powder",
+    "dosage": "1 Sachet in 1L Water",
+    "slot": "Afternoon",
+    "timing": "Sip throughout Afternoon",
+    "purpose": "Dehydration and electrolyte balance",
+    "taken": false
+  },
+  {
+    "id": "med-18",
+    "name": "Zincovit Multivitamin",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "After Breakfast (9:30 AM)",
+    "purpose": "Daily multivitamin and general weakness recovery",
+    "taken": false
+  },
+  {
+    "id": "med-19",
+    "name": "Telmisartan 40mg",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "After Breakfast (8:30 AM)",
+    "purpose": "Blood pressure management",
+    "taken": false
+  },
+  {
+    "id": "med-20",
+    "name": "Thyroxine Sodium 50mcg",
+    "dosage": "1 Tablet",
+    "slot": "Morning",
+    "timing": "Empty Stomach (6:30 AM)",
+    "purpose": "Thyroid hormone balance",
+    "taken": false
+  },
+  {
+    "id": "med-21",
+    "name": "Aceclofenac + Paracetamol",
+    "dosage": "1 Tablet",
+    "slot": "Night",
+    "timing": "After Dinner (9:00 PM)",
+    "purpose": "Joint pain, backache, and dental pain",
+    "taken": false
+  },
+  {
+    "id": "med-22",
+    "name": "Drotaverine 80mg",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (1:30 PM)",
+    "purpose": "Stomach cramps and abdominal pain relief",
+    "taken": false
+  },
+  {
+    "id": "med-23",
+    "name": "Cough Syrup (Benadryl / Ambroxol)",
+    "dosage": "10 ml",
+    "slot": "Night",
+    "timing": "Before Sleep (10:00 PM)",
+    "purpose": "Cough and throat irritation relief",
+    "taken": false
+  },
+  {
+    "id": "med-24",
+    "name": "Iron + Folic Acid (Ferrous Ascorbate)",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (2:00 PM)",
+    "purpose": "Hemoglobin improvement and anemia prevention",
+    "taken": false
+  },
+  {
+    "id": "med-25",
+    "name": "Aspirin 75mg (Ecosprin 75)",
+    "dosage": "1 Tablet",
+    "slot": "Afternoon",
+    "timing": "After Lunch (1:30 PM)",
+    "purpose": "Blood thinner for heart protection",
     "taken": false
   }
 ]
