@@ -21,7 +21,7 @@ function initStorage() {
     const starterMedicines = [
       {
         id: 'med-1',
-        name: 'Paracetamol 500mg',
+        name: 'Paracetamol 650mg (Dolo 650)',
         dosage: '1 Tablet',
         slot: 'Morning',
         timing: 'After Breakfast (8:30 AM)',
@@ -61,27 +61,162 @@ function writeMedicines(list) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(list, null, 2));
 }
 
-// Offline rule-based medicine knowledge base (works without API keys)
+// Comprehensive Offline Medicine Knowledge Base (works without API keys)
 const OFFLINE_GUIDE = {
   paracetamol: {
-    use: 'Used to reduce fever and relieve mild-to-moderate pain (headache, body ache).',
-    instruction: 'Take after food with water. Do not exceed 4 doses in 24 hours.',
-    warning: 'Avoid combining with other cold/flu medicines containing paracetamol.'
+    use: 'Reduces fever and relieves mild-to-moderate pain such as headache, body ache, or toothache.',
+    instruction: 'Take after food with water. Maintain at least a 4–6 hour gap between doses (max 4 doses in 24 hours).',
+    warning: 'Avoid combining with other cold/flu medicines that already contain paracetamol to prevent liver overload.'
+  },
+  dolo: {
+    use: 'Brand of Paracetamol 650mg used to treat high fever and body pain.',
+    instruction: 'Take after a meal with water. Do not take more than 3–4 tablets in 24 hours.',
+    warning: 'Excess dosage can harm the liver; consult a doctor if fever persists beyond 3 days.'
+  },
+  crocin: {
+    use: 'Paracetamol-based medicine for fever, headache, and mild pain relief.',
+    instruction: 'Take after food with a glass of water.',
+    warning: 'Do not mix with other paracetamol-containing tablets.'
+  },
+  cetirizine: {
+    use: 'Antihistamine used for allergy symptoms, sneezing, runny nose, watery eyes, and skin itching.',
+    instruction: 'Take 1 tablet once daily, preferably at night after dinner.',
+    warning: 'May cause mild drowsiness; avoid driving or operating heavy machinery after taking it.'
+  },
+  levocetirizine: {
+    use: 'Anti-allergic medicine for seasonal allergies, dust allergy, sneezing, and hives.',
+    instruction: 'Take once daily in the evening or night with water.',
+    warning: 'Can cause slight sleepiness; avoid alcohol while on this medication.'
+  },
+  montelukast: {
+    use: 'Prevents asthma symptoms, seasonal allergies, and nasal congestion (often combined with Levocetirizine).',
+    instruction: 'Take 1 tablet daily in the evening or before bedtime.',
+    warning: 'Not meant for sudden asthma attacks; use a rescue inhaler if prescribed.'
   },
   pantoprazole: {
-    use: 'Reduces stomach acid and prevents heartburn or gastritis.',
-    instruction: 'Take 30 minutes before a meal on an empty stomach.',
-    warning: 'Swallow whole; do not crush or chew the tablet.'
+    use: 'Reduces excess stomach acid, acidity, heartburn, and acid reflux (GERD).',
+    instruction: 'Take 30 minutes before breakfast on an empty stomach.',
+    warning: 'Swallow the tablet whole with water; do not crush or chew it.'
+  },
+  omeprazole: {
+    use: 'Treats acidity, heartburn, stomach ulcers, and acid reflux.',
+    instruction: 'Take 30 minutes before a meal, preferably in the morning.',
+    warning: 'Swallow the capsule whole without opening or chewing.'
+  },
+  digene: {
+    use: 'Antacid that provides quick relief from gas, bloating, acidity, and indigestion.',
+    instruction: 'Chew 1–2 tablets thoroughly after meals or as needed.',
+    warning: 'Keep a 2-hour gap between antacids and other medicines so absorption is not affected.'
   },
   azithromycin: {
-    use: 'Antibiotic used for bacterial throat, chest, or ear infections.',
-    instruction: 'Complete the full prescribed course even if you feel better early.',
-    warning: 'Take at the same time each day; consult doctor if stomach upset occurs.'
+    use: 'Antibiotic used for bacterial throat, chest, sinus, or ear infections.',
+    instruction: 'Take once daily at the same time (1 hour before or 2 hours after food). Complete the full course.',
+    warning: 'Do not stop early even if you feel better; antibiotics do not work on viral flu.'
+  },
+  amoxicillin: {
+    use: 'Penicillin-type antibiotic for bacterial infections (throat, dental, ear, or urinary infections).',
+    instruction: 'Take after food at evenly spaced intervals and complete the full prescribed course.',
+    warning: 'Inform your doctor if you have any penicillin allergy or develop a skin rash.'
+  },
+  augmentin: {
+    use: 'Combination antibiotic (Amoxicillin + Clavulanic Acid) for stronger bacterial infections.',
+    instruction: 'Take at the start of a meal to reduce stomach upset and complete the full course.',
+    warning: 'May cause mild loose motions; stay hydrated and consult a doctor if severe.'
+  },
+  ibuprofen: {
+    use: 'Painkiller and anti-inflammatory medicine for muscle pain, headache, dental pain, and fever.',
+    instruction: 'Always take after food or milk to protect the stomach lining.',
+    warning: 'Avoid on an empty stomach or if you have gastric ulcers or kidney issues.'
+  },
+  combiflam: {
+    use: 'Combination of Ibuprofen and Paracetamol for strong pain, swelling, and fever relief.',
+    instruction: 'Take strictly after food with a full glass of water.',
+    warning: 'Do not take on an empty stomach; avoid long-term use without medical advice.'
+  },
+  aceclofenac: {
+    use: 'Relieves joint pain, backache, arthritis pain, and post-injury swelling.',
+    instruction: 'Take after meals with water.',
+    warning: 'Not recommended for people with severe acidity or stomach ulcers without doctor advice.'
+  },
+  saridon: {
+    use: 'Fast-acting pain reliever commonly used for severe headaches and migraine pain.',
+    instruction: 'Take 1 tablet after food with water when headache starts.',
+    warning: 'Contains caffeine; avoid taking late at night or exceeding 2 tablets a day.'
   },
   metformin: {
-    use: 'Helps control high blood sugar levels in Type 2 diabetes.',
-    instruction: 'Take with meals to reduce stomach discomfort.',
-    warning: 'Monitor blood sugar regularly and stay hydrated.'
+    use: 'First-line medicine to control high blood sugar levels in Type 2 diabetes.',
+    instruction: 'Take with or immediately after meals to prevent stomach upset.',
+    warning: 'Monitor blood sugar regularly and do not skip meals after taking it.'
+  },
+  amlodipine: {
+    use: 'Calcium channel blocker used to lower high blood pressure (hypertension) and prevent chest pain.',
+    instruction: 'Take once daily at the same time each day, with or without food.',
+    warning: 'Do not stop abruptly; mild ankle swelling can sometimes occur.'
+  },
+  telmisartan: {
+    use: 'Controls high blood pressure and helps protect heart and kidney health.',
+    instruction: 'Take once daily at a fixed time, with or without food.',
+    warning: 'Stand up slowly from sitting/lying positions to avoid mild dizziness.'
+  },
+  atorvastatin: {
+    use: 'Lowers bad cholesterol (LDL) and triglycerides to reduce heart attack and stroke risk.',
+    instruction: 'Take once daily, usually at night after dinner.',
+    warning: 'Report any unexplained muscle pain or weakness to your doctor.'
+  },
+  thyroxine: {
+    use: 'Thyroid hormone replacement for hypothyroidism (underactive thyroid).',
+    instruction: 'Take first thing in the morning on an empty stomach, 30–45 minutes before tea or breakfast.',
+    warning: 'Keep a 4-hour gap before taking calcium or iron supplements.'
+  },
+  vitamin: {
+    use: 'Nutritional supplement to correct vitamin deficiency, boost immunity, and support energy/bone health.',
+    instruction: 'Take after breakfast or lunch for best absorption.',
+    warning: 'Stick to the prescribed weekly/daily dose, especially for fat-soluble vitamins like Vitamin D3.'
+  },
+  shelcal: {
+    use: 'Calcium + Vitamin D3 supplement for strong bones, teeth, and joint support.',
+    instruction: 'Take 1 tablet after lunch or dinner with water.',
+    warning: 'Do not take at the exact same time as iron or thyroid tablets.'
+  },
+  becosules: {
+    use: 'Vitamin B-Complex + Vitamin C capsule for energy, nerve health, and mouth ulcers.',
+    instruction: 'Take 1 capsule daily after breakfast.',
+    warning: 'Harmless bright yellow coloration of urine is completely normal.'
+  },
+  limcee: {
+    use: 'Vitamin C 500mg chewable tablet for immunity support, skin health, and faster recovery.',
+    instruction: 'Chew 1 tablet daily after a meal.',
+    warning: 'Excessive doses may cause mild stomach acidity.'
+  },
+  zincovit: {
+    use: 'Multivitamin and multimineral supplement for immunity and general weakness recovery.',
+    instruction: 'Take 1 tablet daily after breakfast or lunch.',
+    warning: 'Do not exceed 1 tablet per day unless advised by a doctor.'
+  },
+  ondansetron: {
+    use: 'Anti-emetic medicine used to stop nausea and vomiting.',
+    instruction: 'Take 30 minutes before meals or as directed when feeling nauseous.',
+    warning: 'Stay hydrated with small sips of water or ORS.'
+  },
+  ors: {
+    use: 'Oral Rehydration Salts to restore lost water and essential electrolytes during diarrhea, vomiting, or heat exhaustion.',
+    instruction: 'Dissolve 1 full sachet in 1 liter of clean drinking water and sip throughout the day.',
+    warning: 'Use the prepared solution within 24 hours; do not boil ORS water after mixing.'
+  },
+  drotaverine: {
+    use: 'Antispasmodic medicine that relieves stomach cramps, abdominal pain, and period pain.',
+    instruction: 'Take after food with water when cramps occur.',
+    warning: 'Avoid driving if you feel dizzy after taking it.'
+  },
+  iron: {
+    use: 'Increases hemoglobin levels and treats iron-deficiency anemia and fatigue.',
+    instruction: 'Take after lunch with water or vitamin C (lemon/orange) for better absorption.',
+    warning: 'Avoid tea, coffee, or milk within 1 hour of taking iron; dark stools are normal.'
+  },
+  aspirin: {
+    use: 'Low-dose blood thinner (75mg) used to prevent blood clots and protect heart health.',
+    instruction: 'Take once daily after lunch with water.',
+    warning: 'Do not take on an empty stomach; consult a doctor before stopping it.'
   }
 };
 
@@ -139,21 +274,38 @@ app.post('/api/explain', (req, res) => {
   }
 
   const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY;
-  const normalized = query.toLowerCase();
-  const matchedKey = Object.keys(OFFLINE_GUIDE).find(k => normalized.includes(k));
+  const normalized = query.toLowerCase().trim();
+
+  // Match either by keyword inside query OR query inside keyword
+  const matchedKey = Object.keys(OFFLINE_GUIDE).find(
+    k => normalized.includes(k) || (normalized.length >= 3 && k.includes(normalized))
+  );
+
+  // Also check if medicine exists in medicines.json
+  const savedMeds = readMedicines();
+  const savedMatch = savedMeds.find(m => m.name.toLowerCase().includes(normalized));
 
   if (!apiKey) {
-    const fallback = matchedKey
-      ? OFFLINE_GUIDE[matchedKey]
-      : {
-          use: `General guidance for "${query}": Check your doctor's prescription label for exact dosage.`,
-          instruction: 'Take with a full glass of water at your scheduled time slot.',
-          warning: 'Consult a pharmacist or doctor before changing dosage.'
-        };
+    let fallback;
+    if (matchedKey) {
+      fallback = OFFLINE_GUIDE[matchedKey];
+    } else if (savedMatch) {
+      fallback = {
+        use: `${savedMatch.name}: ${savedMatch.purpose}.`,
+        instruction: `Recommended dosage: ${savedMatch.dosage} (${savedMatch.timing}).`,
+        warning: 'Follow your doctor’s prescription and do not exceed the advised dose.'
+      };
+    } else {
+      fallback = {
+        use: `General guidance for "${query}": Check your doctor's prescription label for exact dosage.`,
+        instruction: 'Take with a full glass of water at your scheduled time slot.',
+        warning: 'Consult a pharmacist or doctor before changing dosage.'
+      };
+    }
 
     return res.json({
       mode: 'offline-fallback',
-      notice: 'AI_API_KEY not set — running in built-in offline guidance mode (zero-key safe).',
+      notice: 'Built-in clinical knowledge base active.',
       medicine: query,
       ...fallback
     });
