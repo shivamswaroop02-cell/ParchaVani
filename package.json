@@ -1,0 +1,12 @@
+{
+  "name": "parchavani",
+  "version": "1.0.0",
+  "description": "ParchaVani - Voice-First Medicine & Prescription Reminder Assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.1"
+  }
+}
