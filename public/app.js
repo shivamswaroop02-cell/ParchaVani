@@ -135,7 +135,7 @@ async function deleteMed(id) {
 }
 
 // Upgraded Explain Medicine (Local + OpenFDA Cache + Hindi/Hinglish Voice)
-async function explainMedicine(name) {
+async function explainMedicine(name){
   if (!name.trim()) return;
   explainResult.classList.remove('hidden');
   explainResult.innerHTML = `<p><em>Searching database for "${name}"...</em></p>`;
@@ -146,7 +146,6 @@ async function explainMedicine(name) {
     body: JSON.stringify({ query: name, lang: currentLang })
   });
   const data = await res.json();
-}
   const sourceLabel = {
     'offline-guide': 'Built-in Verified DB',
     'saved-prescription': 'Your Schedule',
@@ -160,7 +159,7 @@ async function explainMedicine(name) {
     <p><strong>Use:</strong> ${data.use}</p>
     <p><strong>How to take:</strong> ${data.instruction}</p>
     <p><strong>Precaution:</strong> ${data.warning}</p>
-  `;
+  `;}
 
   const englishSummary = `${data.medicine}. Use: ${data.use}. How to take: ${data.instruction}. Precaution: ${data.warning}`;
 
