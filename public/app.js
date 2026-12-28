@@ -7,7 +7,7 @@ const explainResult = document.getElementById('explainResult');
 const adherenceBadge = document.getElementById('adherenceBadge');
 
 let lastSpokenGuide = '';
-let currentLang = 'hi-IN'; // Default: Hindi/Hinglish
+let currentLang = 'en-IN'; // Default: Hindi/Hinglish
 
 // Upgraded Text-to-Speech (Hindi / Hinglish / English)
 function speakText(text, lang = currentLang) {
@@ -99,7 +99,7 @@ medForm.addEventListener('submit', async (e) => {
     body: JSON.stringify(payload)
   });
 
-  speakText(`${payload.name} ko ${payload.slot} ke liye add kar diya gaya hai.`);
+  speakText(`${payload.name} added for ${payload.slot}.`);
   medForm.reset();
   document.getElementById('medDosage').value = '1 Tablet';
   document.getElementById('medTiming').value = 'After Meal';
@@ -110,7 +110,7 @@ async function toggleMed(id) {
   const res = await fetch(`/api/medicines/${id}/toggle`, { method: 'PATCH' });
   const updated = await res.json();
   if (updated.taken) {
-    speakText(`${updated.name} le li gayi hai.`);
+    speakText(`${updated.name} taken.`);
   }
   loadMedicines();
 }
@@ -148,7 +148,7 @@ async function explainMedicine(name) {
     <p><strong>Precaution:</strong> ${data.warning}</p>
   `;
 
-  lastSpokenGuide = `${data.medicine}. Iska use hai: ${data.use}. Lene ka tarika: ${data.instruction}. Savdhani: ${data.warning}`;
+  lastSpokenGuide = `${data.medicine}. Use: ${data.use}. How to take: ${data.instruction}. Precaution: ${data.warning}`;
   speakText(lastSpokenGuide, currentLang);
 }
 
@@ -165,7 +165,7 @@ speakGuideBtn.addEventListener('click', () => {
   if (lastSpokenGuide) {
     speakText(lastSpokenGuide, currentLang);
   } else {
-    speakText('Pehle kisi dawai ka naam daalein ya select karein.', currentLang);
+    speakText('Please enter a medicine name or select one from the list.', currentLang);
   }
 });
 
@@ -202,11 +202,11 @@ voiceBtn.addEventListener('click', () => {
       .trim();
 
     document.getElementById('medName').value = cleanedName || transcript;
-    speakText(`${cleanedName || transcript} sun liya. Save karne ke liye Add Schedule dabayein.`);
+    speakText(`${cleanedName || transcript} heard. Click Add Schedule to save.`);
   };
 
   recognition.onerror = () => {
-    voiceStatus.textContent = 'Awaaz saaf nahi sunai di. Kripya dobara try karein.';
+    voiceStatus.textContent = 'Voice input not clear. Please try again.';
   };
 });
 
