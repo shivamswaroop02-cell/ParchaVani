@@ -9,9 +9,23 @@ const adherenceBadge = document.getElementById('adherenceBadge');
 let lastSpokenGuide = '';
 let currentLang = 'en-IN'; // Default: Hindi/Hinglish
 
-// Upgraded Text-to-Speech (Hindi / Hinglish / English)
-function speakText(text, lang = currentLang) {
+//Free English -> Hindi Translator (for smooth hi-IN voice)
+async function translateToHindi(text) {
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data[0].map(item => item[0]).join('');
+  } catch (err) {
+    return text; // Agar net slow ho toh original text wapas de do
+  }
+}
+
+async function speakText(text, lang = 'hi-IN') {
   if (!('speechSynthesis' in window)) return;
+  if (lang === 'hi-IN') {
+    text = await translateToHindi(text);
+  }
   window.speechSynthesis.cancel();
 
   const utterance = new SpeechSynthesisUtterance(text);
@@ -132,7 +146,7 @@ async function explainMedicine(name) {
     body: JSON.stringify({ query: name, lang: currentLang })
   });
   const data = await res.json();
-
+}
   const sourceLabel = {
     'offline-guide': 'Built-in Verified DB',
     'saved-prescription': 'Your Schedule',
@@ -148,9 +162,16 @@ async function explainMedicine(name) {
     <p><strong>Precaution:</strong> ${data.warning}</p>
   `;
 
-  lastSpokenGuide = `${data.medicine}. Use: ${data.use}. How to take: ${data.instruction}. Precaution: ${data.warning}`;
-  speakText(lastSpokenGuide, currentLang);
-}
+  const englishSummary = `${data.medicine}. Use: ${data.use}. How to take: ${data.instruction}. Precaution: ${data.warning}`;
+
+  if (currentLang === 'hi-IN') {
+    const hindiText = await translateToHindi(englishSummary);
+    lastSpokenGuide = hindiText;
+    speakText(hindiText, 'hi-IN');
+  } else {
+    lastSpokenGuide = englishSummary;
+    speakText(englishSummary, 'en-IN');
+  }
 
 function quickExplain(name) {
   document.getElementById('explainQuery').value = name;
