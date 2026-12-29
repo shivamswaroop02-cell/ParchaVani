@@ -320,33 +320,41 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
 }
 `.trim();
 
+  const MODELS = [
+  'gemini-4-hydrogen',     // 1st try: best aur latest free model
+  'gemini-3.5-flash-lite', // 2nd try: ultra-fast, busy time mein bhi chalta hai
+  'gemini-3.8-flash'       // 3rd try: backup
+];
+
+for (const model of MODELS) {
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        //tools: [{ google_search: {} }]
-        generationConfig: {
-          temperature:0.2,
-        }
+        generationConfig: { temperature: 0.2 }
       })
     });
 
     const data = await res.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText){
-      console.error('Gemini  API Error Response:', JSON.stringify(data));
+
+    if (rawText) {
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(cleaned);
+      console.log(`Success with model: ${model}`);
+      return { ...parsed, mode: 'live-gemini-search', modelUsed: model };
     }
 
-    const cleaned = rawText.replace(/```json|```/g, '').trim();
-    const parsed = JSON.parse(cleaned);
-    return { ...parsed, mode: 'live-gemini-search' };
+    console.error(`Model ${model} failed:`, JSON.stringify(data));
   } catch (err) {
-    console.error('Gemini Search Error:', err.message);
-    return null;
+    console.error(`Error with ${model}:`, err.message);
   }
+}
+
+return null;
 }
 // API: Upgraded Global Medicine Explainer (Local -> Saved -> Cache -> OpenFDA)
 app.post('/api/explain', async (req, res) => {
