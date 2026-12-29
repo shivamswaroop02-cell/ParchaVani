@@ -334,7 +334,10 @@ for (const model of MODELS) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2 }
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json'
+        }
       })
     });
 
