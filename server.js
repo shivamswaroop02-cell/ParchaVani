@@ -327,7 +327,10 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        tools: [{ google_search: {} }]
+        //tools: [{ google_search: {} }]
+        generationConfig: {
+          temperature:0.2,
+        }
       })
     });
 
