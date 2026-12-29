@@ -336,7 +336,9 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
 
     const data = await res.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) return null;
+    if (!rawText){
+      console.error('Gemini  API Error Response:', JSON.stringify(data));
+    }
 
     const cleaned = rawText.replace(/```json|```/g, '').trim();
     const parsed = JSON.parse(cleaned);
