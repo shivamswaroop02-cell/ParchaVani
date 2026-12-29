@@ -53,7 +53,7 @@
       <div class="explainer-input">
         <input type="text" id="explainQuery" placeholder="Enter medicine name to understand use & precautions..." />
         <button id="explainBtn" class="btn btn-primary" type="button">Explain</button>
-        <button class="btn btn-sm btn-secondary" type="button" onclick="currentLang = currentLang ==='hi-IN' ? 'en-IN' : 'hi-IN'; this.textContent = currentlang === 'hi-IN' ? '🇮🇳 Hindi Voice' : '🇬🇧 English Voice';">🇮🇳 Hindi Voice</button>
+        <button class="btn btn-sm btn-secondary" type="button" onclick="window.currentLang = (window.currentLang ==='hi-IN') ? 'en-IN' : 'hi-IN'; this.textContent = (window.currentLang === 'hi-IN') ? '🇮🇳 Hindi Voice' : '🇬🇧 English Voice';">🇮🇳 Hindi Voice</button>
       </div>
       <div id="explainResult" class="explain-box hidden"></div>
     </section>
