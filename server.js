@@ -353,11 +353,7 @@ app.post('/api/explain', async (req, res) => {
   const matchedKey = Object.keys(OFFLINE_GUIDE).find(
     k => normalized.includes(k) || (normalized.length >= 3 && k.includes(normalized))
   );
-  // Layer 3: Gemini + Google Search (Indian brands, Ayurvedic, spelling mistakes)
-  const geminiResult = await askGeminiWithSearch(req.body.query, req.body.lang || 'hi-IN');
-  if (geminiResult) {
-    return res.json(geminiResult);
-  }
+  
   if (matchedKey) {
     return res.json({
       mode: 'offline-guide',
@@ -409,6 +405,12 @@ app.post('/api/explain', async (req, res) => {
     console.error('OpenFDA fetch error:', err.message);
   }
 
+  // Layer 3: Gemini + Google Search Fallback
+console.log('Calling Gemini for:', query);
+const geminiResult = await askGeminiWithSearch(query, lang || 'hi-IN');
+if (geminiResult) {
+  return res.json(geminiResult);
+}
   // 5. Fallback if not found anywhere
   return res.json({
     mode: 'fallback',
