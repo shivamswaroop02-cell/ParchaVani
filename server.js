@@ -302,7 +302,10 @@ async function fetchFromOpenFDA(query) {
 // Gemini API + Google Search Grounding Helper
 async function askGeminiWithSearch(medicineName, lang = 'hi-IN') {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) {
+  console.log('ERROR: GEMINI_API_KEY missing in environment!');
+  return null;
+};
 
   const targetLang = lang === 'hi-IN' ? 'simple Hindi (Devanagari script)' : 'simple English';
   const prompt = `
@@ -329,6 +332,7 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
     });
 
     const data = await res.json();
+    console.log('GEMINI RAW RESPONSE:', JSON.stringify(data));
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) return null;
 
