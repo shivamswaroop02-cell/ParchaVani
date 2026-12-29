@@ -299,6 +299,47 @@ async function fetchFromOpenFDA(query) {
   };
 }
 
+// Gemini API + Google Search Grounding Helper
+async function askGeminiWithSearch(medicineName, lang = 'hi-IN') {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  const targetLang = lang === 'hi-IN' ? 'simple Hindi (Devanagari script)' : 'simple English';
+  const prompt = `
+You are a helpful medical assistant for an Indian app called ParchaVani.
+Search Google for the medicine "${medicineName}" (it could be an Indian brand, Ayurvedic medicine, or generic salt; handle minor spelling mistakes like "gassex" -> "Gasex").
+Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys in ${targetLang}:
+{
+  "medicine": "Exact corrected medicine name",
+  "use": "1-2 short sentences explaining what it is used for",
+  "instruction": "1 short sentence on how it is generally taken",
+  "warning": "1 short sentence precaution including consulting a doctor"
+}
+`.trim();
+
+  try {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        tools: [{ google_search: {} }]
+      })
+    });
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) return null;
+
+    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    return { ...parsed, mode: 'live-gemini-search' };
+  } catch (err) {
+    console.error('Gemini Search Error:', err.message);
+    return null;
+  }
+}
 // API: Upgraded Global Medicine Explainer (Local -> Saved -> Cache -> OpenFDA)
 app.post('/api/explain', async (req, res) => {
   const { query, lang } = req.body; // lang can be 'en-IN' or 'hi-IN'
@@ -312,6 +353,11 @@ app.post('/api/explain', async (req, res) => {
   const matchedKey = Object.keys(OFFLINE_GUIDE).find(
     k => normalized.includes(k) || (normalized.length >= 3 && k.includes(normalized))
   );
+  // Layer 3: Gemini + Google Search (Indian brands, Ayurvedic, spelling mistakes)
+  const geminiResult = await askGeminiWithSearch(req.body.query, req.body.lang || 'hi-IN');
+  if (geminiResult) {
+    return res.json(geminiResult);
+  }
   if (matchedKey) {
     return res.json({
       mode: 'offline-guide',

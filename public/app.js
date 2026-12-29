@@ -222,3 +222,4 @@ if (explainBtn) {
     explainMedicine(query);
   });
 }
+'live-gemini-search'; 'Google Search + AI'
