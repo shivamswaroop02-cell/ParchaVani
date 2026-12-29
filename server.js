@@ -332,7 +332,7 @@ for (const model of MODELS) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(8000), // 8 seconds timeout
+      signal: AbortSignal.timeout(20000), // 20 seconds timeout
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
