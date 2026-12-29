@@ -151,6 +151,7 @@ async function explainMedicine(name) {
     'offline-guide': 'Built-in Verified DB',
     'saved-prescription': 'Your Schedule',
     'cached-openfda': 'Global DB (Cached)',
+    'live-gemini-search': 'Google Search + AI',
     'live-openfda': 'Global OpenFDA (Live)',
     'fallback': 'General Guidance'
   }[data.mode] || data.mode;
@@ -222,4 +223,3 @@ if (explainBtn) {
     explainMedicine(query);
   });
 }
-'live-gemini-search'; 'Google Search + AI'
