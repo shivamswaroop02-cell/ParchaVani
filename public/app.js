@@ -1,3 +1,4 @@
+window.currentLang = window.currentLang || 'hi-IN';
 const medForm = document.getElementById('medForm');
 const voiceBtn = document.getElementById('voiceBtn');
 const voiceStatus = document.getElementById('voiceStatus');
@@ -7,7 +8,6 @@ const explainResult = document.getElementById('explainResult');
 const adherenceBadge = document.getElementById('adherenceBadge');
 
 let lastSpokenGuide = '';
-let currentLang = 'en-IN'; // Default: Hindi/Hinglish
 
 //Free English -> Hindi Translator (for smooth hi-IN voice)
 async function translateToHindi(text) {
