@@ -216,3 +216,9 @@ voiceBtn.addEventListener('click', () => {
 });
 
 loadMedicines();
+if (explainBtn) {
+  explainBtn.addEventListener('click', () => {
+    const query = document.getElementById('explainQuery').value;
+    explainMedicine(query);
+  });
+}
