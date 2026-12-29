@@ -321,8 +321,8 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
 `.trim();
 
   const MODELS = [
-  'gemini-4-hydrogen',     // 1st try: best aur latest free model
-  'gemini-3.5-flash-lite', // 2nd try: ultra-fast, busy time mein bhi chalta hai
+  'gemini-3.5-flash-lite', // 1st try: best aur latest free model
+  'gemini-4-hydrogen', // 2nd try: ultra-fast, busy time mein bhi chalta hai
   'gemini-3.8-flash'       // 3rd try: backup
 ];
 
@@ -332,6 +332,7 @@ for (const model of MODELS) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000), // 8 seconds timeout
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
