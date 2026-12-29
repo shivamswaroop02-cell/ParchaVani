@@ -348,7 +348,8 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
 }
 // API: Upgraded Global Medicine Explainer (Local -> Saved -> Cache -> OpenFDA)
 app.post('/api/explain', async (req, res) => {
-  const { query, lang } = req.body; // lang can be 'en-IN' or 'hi-IN'
+  const { lang } = req.body; // lang can be 'en-IN' or 'hi-IN'
+  const query =(req.body.query || '').trim();
   if (!query) {
     return res.status(400).json({ error: 'Please enter or speak a medicine name.' });
   }
