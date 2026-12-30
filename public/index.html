@@ -19,6 +19,12 @@
     <div class="adherence-pill" id="adherenceBadge">Adherence: 0%</div>
   </header>
 
+  <!-- Login / Logout UI Bar -->
+<div id="auth-section" style="padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto;">
+  <span id="user-info"></span>
+  <button id="login-btn" style="padding: 8px 16px; cursor: pointer;">Sign in with Google</button>
+  <button id="logout-btn" style="padding: 8px 16px; cursor: pointer; display: none;">Logout</button>
+</div>
   <main class="container">
     <!-- Voice Command & Quick Add Section -->
     <section class="card voice-card">
@@ -80,5 +86,61 @@
   </main>
 
   <script src="app.js"></script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDgFqJQ1cUHCF6qWYKI9e1y7D-zd50Q6Do",
+      authDomain: "parchavani-v2.firebaseapp.com",
+      projectId: "parchavani-v2",
+      storageBucket: "parchavani-v2.firebasestorage.app",
+      messagingSenderId: "1024335368075",
+      appId: "1:1024335368075:web:1f025708098a26b86a698e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+
+    const loginBtn = document.getElementById("login-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const userInfo = document.getElementById("user-info");
+
+    loginBtn.addEventListener("click", async () => {
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        console.error("Login Error:", error);
+        alert("Login failed: " + error.message);
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        window.currentUserId = user.uid;
+        userInfo.textContent = `Hi, ${user.displayName}`;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        window.currentUserId = null;
+        userInfo.textContent = "Please sign in to manage your medicines";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    });
+  </script>
+
 </body>
 </html>
