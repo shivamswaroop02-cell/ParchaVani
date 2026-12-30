@@ -107,6 +107,23 @@
 };
 
     const app = initializeApp(firebaseConfig);
+    // Import mein yeh line add karo (existing imports ke neeche):
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  where,
+  doc,
+  updateDoc,
+  deleteDoc
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+// const app = initializeApp(firebaseConfig); ke neeche yeh add karo:
+const db = getFirestore(app);
+window.db = db;
+window.firestore = { collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc };
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
@@ -128,18 +145,20 @@
     });
 
     onAuthStateChanged(auth, (user) => {
-      if (user) {
-        window.currentUserId = user.uid;
-        userInfo.textContent = `Hi, ${user.displayName}`;
-        loginBtn.style.display = "none";
-        logoutBtn.style.display = "inline-block";
-      } else {
-        window.currentUserId = null;
-        userInfo.textContent = "Please sign in to manage your medicines";
-        loginBtn.style.display = "inline-block";
-        logoutBtn.style.display = "none";
-      }
-    });
+  if (user) {
+    window.currentUserId = user.uid;
+    userInfo.textContent = `Hi, ${user.displayName}`;
+    loginBtn.style.display = "none";
+    logoutBtn.style.display = "inline-block";
+    if (typeof window.loadMedicines === "function") window.loadMedicines();
+  } else {
+    window.currentUserId = null;
+    userInfo.textContent = "Please sign in to manage your medicines";
+    loginBtn.style.display = "inline-block";
+    logoutBtn.style.display = "none";
+    if (typeof window.loadMedicines === "function") window.loadMedicines();
+  }
+});
   </script>
 
 </body>

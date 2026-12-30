@@ -8,8 +8,9 @@ const explainResult = document.getElementById('explainResult');
 const adherenceBadge = document.getElementById('adherenceBadge');
 
 let lastSpokenGuide = '';
+let showHidden = false;
 
-//Free English -> Hindi Translator (for smooth hi-IN voice)
+// Free English -> Hindi Translator (for smooth hi-IN voice)
 async function translateToHindi(text) {
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(text)}`;
@@ -17,7 +18,7 @@ async function translateToHindi(text) {
     const data = await res.json();
     return data[0].map(item => item[0]).join('');
   } catch (err) {
-    return text; // Agar net slow ho toh original text wapas de do
+    return text;
   }
 }
 
@@ -41,33 +42,56 @@ async function speakText(text, lang = 'hi-IN') {
   window.speechSynthesis.speak(utterance);
 }
 
-let showHidden = false;
-
 // Toggle button function (Hidden medicines dekhne ya chhupane ke liye)
 function toggleShowHidden() {
   showHidden = !showHidden;
   loadMedicines();
 }
 
-async function toggleArchiveMed(id) {
-  await fetch(`/api/medicines/${id}/archive`, { method: 'PATCH' });
+// Hide / Restore medicine in Firestore
+async function toggleArchiveMed(id, currentActive) {
+  if (!window.currentUserId || !window.db) return;
+  const { doc, updateDoc } = window.firestore;
+  const medRef = doc(window.db, 'medicines', id);
+  await updateDoc(medRef, { active: currentActive === false ? true : false });
   loadMedicines();
 }
-// Fetch and render medicines
+
+// Fetch and render medicines from Firestore (ONLY logged-in user's data)
 async function loadMedicines() {
-  const res = await fetch('/api/medicines');
-  const medicines = await res.json();
+  // Agar user login nahi hai -> Clean Empty State dikhao
+  if (!window.currentUserId || !window.db) {
+    ['Morning', 'Afternoon', 'Night'].forEach(slot => {
+      const container = document.getElementById(`${slot}List`);
+      if (container) {
+        container.innerHTML = `<p class="med-meta">Sign in with Google to view your medicines.</p>`;
+      }
+    });
+    if (adherenceBadge) adherenceBadge.textContent = `Today's Adherence: 0% (0/0)`;
+    return;
+  }
+
+  const { collection, getDocs, query, where } = window.firestore;
+  const q = query(
+    collection(window.db, 'medicines'),
+    where('userId', '==', window.currentUserId)
+  );
+
+  const snapshot = await getDocs(q);
+  const medicines = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
 
   ['Morning', 'Afternoon', 'Night'].forEach(slot => {
     const container = document.getElementById(`${slot}List`);
+    if (!container) return;
+
     const items = medicines.filter(m => {
-  const isSameSlot = m.slot.toLowerCase() === slot.toLowerCase();
-  const isActive = m.active !== false; // Default sab active hain jab tak hide na karo
-  return isSameSlot && (showHidden ? !isActive : isActive);
-});
+      const isSameSlot = (m.slot || '').toLowerCase() === slot.toLowerCase();
+      const isActive = m.active !== false;
+      return isSameSlot && (showHidden ? !isActive : isActive);
+    });
 
     if (items.length === 0) {
-      container.innerHTML = `<p class="med-meta">No medicines scheduled.</p>`;
+      container.innerHTML = `<p class="med-meta">No medicines scheduled yet. Add one above!</p>`;
       return;
     }
 
@@ -79,11 +103,11 @@ async function loadMedicines() {
         </div>
         <div class="med-actions">
           <button class="btn btn-sm ${med.taken ? 'btn-secondary' : 'btn-primary'}"
-            onclick="toggleMed('${med.id}')">
+            onclick="toggleMed('${med.id}', ${!!med.taken}, '${med.name.replace(/'/g, "\\'")}')">
             ${med.taken ? '✓ Taken' : 'Mark Taken'}
           </button>
-          <button class="btn btn-sm btn-secondary" onclick="quickExplain('${med.name}')">?</button>
-          <button class="btn btn-sm btn-secondary" onclick="toggleArchiveMed('${med.id}')">
+          <button class="btn btn-sm btn-secondary" onclick="explainMedicine('${med.name.replace(/'/g, "\\'")}')">?</button>
+          <button class="btn btn-sm btn-secondary" onclick="toggleArchiveMed('${med.id}', ${med.active !== false})">
             ${med.active === false ? '↺ Restore' : 'Hide'}
           </button>
           <button class="btn btn-sm btn-secondary" onclick="deleteMed('${med.id}')">✕</button>
@@ -92,26 +116,35 @@ async function loadMedicines() {
     `).join('');
   });
 
-  const takenCount = medicines.filter(m => m.taken).length;
-  const pct = medicines.length ? Math.round((takenCount / medicines.length) * 100) : 0;
-  adherenceBadge.textContent = `Today's Adherence: ${pct}% (${takenCount}/${medicines.length})`;
+  const activeMeds = medicines.filter(m => m.active !== false);
+  const takenCount = activeMeds.filter(m => m.taken).length;
+  const pct = activeMeds.length ? Math.round((takenCount / activeMeds.length) * 100) : 0;
+  adherenceBadge.textContent = `Today's Adherence: ${pct}% (${takenCount}/${activeMeds.length})`;
 }
 
-// Add new medicine
+window.loadMedicines = loadMedicines;
+
+// Add new medicine to Firestore with userId
 medForm.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!window.currentUserId || !window.db) {
+    alert('Please sign in with Google first to save your medicines!');
+    return;
+  }
+
+  const { collection, addDoc } = window.firestore;
   const payload = {
-    name: document.getElementById('medName').value,
-    dosage: document.getElementById('medDosage').value,
+    userId: window.currentUserId, // User Isolation key
+    name: document.getElementById('medName').value.trim(),
+    dosage: document.getElementById('medDosage').value.trim(),
     slot: document.getElementById('medSlot').value,
-    timing: document.getElementById('medTiming').value
+    timing: document.getElementById('medTiming').value.trim(),
+    taken: false,
+    active: true,
+    createdAt: Date.now()
   };
 
-  await fetch('/api/medicines', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+  await addDoc(collection(window.db, 'medicines'), payload);
 
   speakText(`${payload.name} added for ${payload.slot}.`);
   medForm.reset();
@@ -120,21 +153,25 @@ medForm.addEventListener('submit', async (e) => {
   loadMedicines();
 });
 
-async function toggleMed(id) {
-  const res = await fetch(`/api/medicines/${id}/toggle`, { method: 'PATCH' });
-  const updated = await res.json();
-  if (updated.taken) {
-    speakText(`${updated.name} taken.`);
+async function toggleMed(id, currentTaken, name) {
+  if (!window.currentUserId || !window.db) return;
+  const { doc, updateDoc } = window.firestore;
+  const newTaken = !currentTaken;
+  await updateDoc(doc(window.db, 'medicines', id), { taken: newTaken });
+  if (newTaken) {
+    speakText(`${name} taken.`);
   }
   loadMedicines();
 }
 
 async function deleteMed(id) {
-  await fetch(`/api/medicines/${id}`, { method: 'DELETE' });
+  if (!window.currentUserId || !window.db) return;
+  const { doc, deleteDoc } = window.firestore;
+  await deleteDoc(doc(window.db, 'medicines', id));
   loadMedicines();
 }
 
-// Upgraded Explain Medicine (Local + OpenFDA Cache + Hindi/Hinglish Voice)
+// Explain Medicine (existing backend API)
 async function explainMedicine(name) {
   if (!name.trim()) return;
   explainResult.classList.remove('hidden');
@@ -173,7 +210,7 @@ async function explainMedicine(name) {
     lastSpokenGuide = englishSummary;
     speakText(englishSummary, 'en-IN');
   }
-};
+}
 
 // Voice Recognition (Hindi + Hinglish + English)
 voiceBtn.addEventListener('click', () => {
@@ -216,10 +253,11 @@ voiceBtn.addEventListener('click', () => {
   };
 });
 
-loadMedicines();
 if (explainBtn) {
   explainBtn.addEventListener('click', () => {
     const query = document.getElementById('explainQuery').value;
     explainMedicine(query);
   });
 }
+
+loadMedicines();
