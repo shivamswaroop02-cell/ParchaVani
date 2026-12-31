@@ -422,16 +422,84 @@ if (pdfReportBtn) {
   });
 }
 
-// --- 4. CAMERA SCAN BUTTON ---
 const cameraBtn = document.getElementById('cameraBtn');
 const cameraInput = document.getElementById('cameraInput');
 const cameraStatus = document.getElementById('cameraStatus');
+const scanActions = document.getElementById('scanActions');
+const scanAddBtn = document.getElementById('scanAddBtn');
+const scanExplainBtn = document.getElementById('scanExplainBtn');
+
+let lastScannedMed = '';
 
 if (cameraBtn && cameraInput) {
   cameraBtn.addEventListener('click', () => cameraInput.click());
-  cameraInput.addEventListener('change', (e) => {
+
+  cameraInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    cameraStatus.textContent = `Photo captured (${file.name})! AI reading backend next step mein connect karenge.`;
+
+    cameraStatus.textContent = '🔍 Photo scan ho rahi hai, please wait...';
+    if (scanActions) scanActions.style.display = 'none';
+
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const base64Data = reader.result.split(',')[1];
+        const res = await fetch('/api/scan-medicine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            imageBase64: base64Data,
+            mimeType: file.type
+          })
+        });
+
+        const data = await res.json();
+        const detectedName = (data.medicineName || '').trim();
+
+        if (!detectedName || detectedName === 'UNKNOWN') {
+          cameraStatus.textContent = '⚠️ Dawai ka naam saaf nahi dikha. Clear photo lekar phir try karein.';
+          return;
+        }
+
+        lastScannedMed = detectedName;
+        cameraStatus.textContent = `✅ Detected: ${detectedName} — Kya karna chahte hain?`;
+        if (scanActions) scanActions.style.display = 'flex';
+      } catch (err) {
+        console.error(err);
+        cameraStatus.textContent = '❌ Scan failed. Internet ya server check karein.';
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Option 1: Add to Schedule
+if (scanAddBtn) {
+  scanAddBtn.addEventListener('click', () => {
+    if (!lastScannedMed) return;
+    const medNameInput = document.getElementById('medName');
+    if (medNameInput) {
+      medNameInput.value = lastScannedMed;
+      medNameInput.focus();
+      medNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    cameraStatus.textContent = `📝 "${lastScannedMed}" form mein bhar diya hai. Slot aur timing check karke Add dabayein.`;
+  });
+}
+
+// Option 2: Explain Medicine
+if (scanExplainBtn) {
+  scanExplainBtn.addEventListener('click', () => {
+    if (!lastScannedMed) return;
+    const explainInput = document.getElementById('explainQuery');
+    if (explainInput) {
+      explainInput.value = lastScannedMed;
+      explainInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (typeof explainMedicine === 'function') {
+      explainMedicine(lastScannedMed);
+    }
+    cameraStatus.textContent = `🔊 "${lastScannedMed}" ke baare mein jaankari nikaal rahe hain...`;
   });
 }
