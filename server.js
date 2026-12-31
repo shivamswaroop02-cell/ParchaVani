@@ -348,7 +348,7 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
   "medicine": "Exact corrected medicine name",
   "use": "1-2 short sentences explaining what it is used for",
   "instruction": "1 short sentence on how it is generally taken",
-  "warning": "1 short sentence precaution including consulting a doctor"
+  "warning": "1 short practical precaution tailored to this specific medicine(e.g., for children, elderly, driving/drowsiness, liver/kidney issues,alcohol, or allergies). Avoid repeating generic pregnancy warnings unless the medicine is specifically risky for pregnancy."
 }
   `.trim();
 
@@ -499,7 +499,13 @@ app.post('/api/explain', async (req, res) => {
 console.log('Calling Gemini for:', query);
 const geminiResult = await askGeminiWithSearch(query, lang || 'hi-IN');
 if (geminiResult) {
-  return res.json(geminiResult);
+  if (geminiResult) {
+  return res.json({
+    mode: 'ai-guide',
+    lang: lang || 'hi-IN',
+    ...geminiResult
+  });
+}
 }
   // 5. Fallback if not found anywhere
   return res.json({
