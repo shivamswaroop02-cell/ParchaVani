@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1024335368075",
+    "project_id": "parchavani-v2",
+    "storage_bucket": "parchavani-v2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1024335368075:android:9c6750112c40ca936a698e",
+        "android_client_info": {
+          "package_name": "com.parchavani.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1024335368075-9jr19o23kqgvl3tneq671l2rbohm1odq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCwy1QqIh4Ww-rsaNcFf2TGNuAICqc95F8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1024335368075-9jr19o23kqgvl3tneq671l2rbohm1odq.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

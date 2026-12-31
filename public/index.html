@@ -159,12 +159,13 @@ body.dark-theme .explain-box,
 
   <script src="app.js"></script>
 
-  <script type="module">
+ <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithCredential,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
@@ -216,7 +217,22 @@ body.dark-theme .explain-box,
 
     loginBtn.addEventListener("click", async () => {
       try {
-        await signInWithPopup(auth, provider);
+        const cap = window.Capacitor;
+        const isNative = cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform();
+
+        if (isNative && cap.Plugins?.FirebaseAuthentication) {
+          // Android Native Google Sign-In
+          const result = await cap.Plugins.FirebaseAuthentication.signInWithGoogle();
+          const idToken = result?.credential?.idToken;
+          if (!idToken) {
+            throw new Error("Google ID token nahi mila.");
+          }
+          const credential = GoogleAuthProvider.credential(idToken);
+          await signInWithCredential(auth, credential);
+        } else {
+          // Normal Web Browser Login
+          await signInWithPopup(auth, provider);
+        }
       } catch (error) {
         console.error("Login Error:", error);
         alert("Login failed: " + error.message);
@@ -224,6 +240,15 @@ body.dark-theme .explain-box,
     });
 
     logoutBtn.addEventListener("click", async () => {
+      try {
+        const cap = window.Capacitor;
+        const isNative = cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform();
+        if (isNative && cap.Plugins?.FirebaseAuthentication) {
+          await cap.Plugins.FirebaseAuthentication.signOut();
+        }
+      } catch (e) {
+        console.warn("Native signOut warning:", e);
+      }
       await signOut(auth);
     });
 

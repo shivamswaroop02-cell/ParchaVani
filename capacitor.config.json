@@ -1,5 +1,11 @@
 {
   "appId": "com.parchavani.app",
   "appName": "ParchaVani",
-  "webDir": "public"
+  "webDir": "public",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": ["google.com"]
+    }
+  }
 }
