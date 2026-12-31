@@ -419,3 +419,27 @@ body.theme-dark .rewards-modal-content {
   font-size: 0.9rem;
 }
 .coupon-output.hidden { display: none; }
+/* Fix modal overlap with theme dropdown */
+.rewards-modal {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 99999 !important;
+  background: rgba(15, 23, 42, 0.85) !important;
+}
+
+.rewards-modal-content {
+  position: relative !important;
+  z-index: 100000 !important;
+  pointer-events: auto !important;
+}
+
+/* Redeem button hamesha saaf dikhe */
+#openRewardsBtn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
