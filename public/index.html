@@ -11,6 +11,15 @@
     body.theme-dark {
       background: #0f172a;
       color: #e2e8f0;
+      /* Fix Explanation Box contrast in Dark Mode */
+body.dark-theme #explainResult,
+body.dark-theme .explain-box,
+[data-theme="dark"] #explainResult,
+[data-theme="dark"] .explain-box {
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #334155 !important;
+}
     }
     body.theme-dark .card,
     body.theme-dark .med-item {
