@@ -73,6 +73,8 @@ body.dark-theme .explain-box,
   <div id="statsBar">
     <span id="streakBadge">🔥 Streak: 0/30 Days</span>
     <span id="coinsBadge">🪙 Coins: 0</span>
+    <button id="openRewardsBtn" class="btn btn-sm" style="background: linear-gradient(135deg,#f59e0b,#d97706); color: #fff; border: none; border-radius: 20px; padding: 5px 12px; font-weight: 600; cursor: pointer;"
+    🎁 Redeem </button>
     <select id="themeSelect" class="btn btn-sm btn-secondary" style="padding: 4px 8px;">
       <option value="light">☀️ Light</option>
       <option value="dark">🌙 Dark</option>
@@ -240,5 +242,73 @@ body.dark-theme .explain-box,
       }
     });
   </script>
+  <!-- Rewards Store Modal -->
+<div id="rewardsModal" class="rewards-modal hidden">
+  <div class="rewards-modal-content">
+    <div class="rewards-header">
+      <h3>🎁 ParchaVani Rewards</h3>
+      <button id="closeRewardsBtn" type="button" class="close-btn">&times;</button>
+    </div>
+
+    <div class="rewards-balance">
+      <span>Available Coins:</span>
+      <strong id="modalCoinsBalance">0</strong>
+    </div>
+
+    <!-- Watch Ad Hook -->
+    <div class="watch-ad-card">
+      <div>
+        <strong>Need extra coins?</strong>
+        <p>Watch a short sponsor ad to earn +10 Coins</p>
+      </div>
+      <button id="watchAdBtn" type="button" class="btn-ad">+10 Coins</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="rewards-tabs">
+      <button class="tab-btn active" data-tab="perks">App Perks</button>
+      <button class="tab-btn" data-tab="coupons">Pharmacy Deals</button>
+    </div>
+
+    <!-- Tab 1: App Perks -->
+    <div id="tab-perks" class="tab-pane active">
+      <div class="reward-item">
+        <div>
+          <strong>📄 Pro PDF Health Report</strong>
+          <p>Detailed monthly adherence summary</p>
+        </div>
+        <button class="btn-redeem" data-id="pdf_report" data-cost="30">30 Coins</button>
+      </div>
+
+      <div class="reward-item">
+        <div>
+          <strong>👨‍👩‍👧 Extra Family Slot</strong>
+          <p>Add schedules for family members</p>
+        </div>
+        <button class="btn-redeem" data-id="family_slot" data-cost="80">80 Coins</button>
+      </div>
+
+      <div class="reward-item">
+        <div>
+          <strong>🏆 Health Champion Badge</strong>
+          <p>Show a golden badge on your profile</p>
+        </div>
+        <button class="btn-redeem" data-id="badge_champ" data-cost="100">100 Coins</button>
+      </div>
+    </div>
+
+    <!-- Tab 2: Pharmacy Deals (Cuelinks) -->
+    <div id="tab-coupons" class="tab-pane">
+      <div class="reward-item">
+        <div>
+          <strong>💊 Tata 1mg / PharmEasy Offer</strong>
+          <p>Official partner deals via Cuelinks</p>
+        </div>
+        <button class="btn-redeem-coupon" data-cost="50" data-code="PARCHA10-DEMO" data-url="https://www.1mg.com">50 Coins</button>
+      </div>
+      <div id="couponOutput" class="coupon-output hidden"></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>

@@ -507,3 +507,143 @@ if (scanExplainBtn) {
     cameraStatus.textContent = `🔊 "${lastScannedMed}" ke baare mein jaankari nikaal rahe hain...`;
   });
 }
+// === Rewards Store Modal Logic ===
+document.addEventListener('DOMContentLoaded', () => {
+  const openBtn = document.getElementById('openRewardsBtn');
+  const closeBtn = document.getElementById('closeRewardsBtn');
+  const modal = document.getElementById('rewardsModal');
+  const modalBalance = document.getElementById('modalCoinsBalance');
+  const coinsBadge = document.getElementById('coinsBadge');
+  const watchAdBtn = document.getElementById('watchAdBtn');
+  const couponOutput = document.getElementById('couponOutput');
+
+  if (!openBtn || !modal) return;
+
+  // Helper: Dashboard se current coins padhna
+  function getCurrentCoins() {
+    const match = (coinsBadge?.textContent || '0').match(/\d+/);
+    return match ? parseInt(match[0], 10) : 0;
+  }
+
+  // Helper: Coins update karna (UI + localStorage)
+  function setCoins(amount) {
+    if (coinsBadge) coinsBadge.textContent = `🪙 Coins: ${amount}`;
+    if (modalBalance) modalBalance.textContent = amount;
+    localStorage.setItem('parchavani_coins', String(amount));
+  }
+
+  // Helper: Unlocked perks load karna
+  function getUnlockedPerks() {
+    try {
+      return JSON.parse(localStorage.getItem('parchavani_unlocked_perks') || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function refreshPerkButtons() {
+    const unlocked = getUnlockedPerks();
+    document.querySelectorAll('.btn-redeem').forEach(btn => {
+      const id = btn.dataset.id;
+      if (unlocked.includes(id)) {
+        btn.textContent = 'Unlocked ✅';
+        btn.disabled = true;
+      }
+    });
+  }
+
+  // Modal Open / Close
+  openBtn.addEventListener('click', () => {
+    const current = getCurrentCoins();
+    if (modalBalance) modalBalance.textContent = current;
+    refreshPerkButtons();
+    modal.classList.remove('hidden');
+  });
+
+  closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+
+  // Tab Switching (App Perks / Pharmacy Deals)
+  document.querySelectorAll('.rewards-tabs .tab-btn').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.rewards-tabs .tab-btn').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`tab-${tab.dataset.tab}`)?.classList.add('active');
+    });
+  });
+
+  // Watch Ad Hook (+10 Coins — baad mein AdMob se connect hoga)
+  watchAdBtn?.addEventListener('click', () => {
+    watchAdBtn.disabled = true;
+    let sec = 3;
+    watchAdBtn.textContent = `Watching... ${sec}s`;
+    const timer = setInterval(() => {
+      sec--;
+      if (sec > 0) {
+        watchAdBtn.textContent = `Watching... ${sec}s`;
+      } else {
+        clearInterval(timer);
+        const newCoins = getCurrentCoins() + 10;
+        setCoins(newCoins);
+        watchAdBtn.textContent = '+10 Coins';
+        watchAdBtn.disabled = false;
+        alert('🎉 +10 Bonus Coins added!');
+      }
+    }, 1000);
+  });
+
+  // Redeem In-App Perks
+  document.querySelectorAll('.btn-redeem').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const cost = parseInt(btn.dataset.cost, 10);
+      const current = getCurrentCoins();
+
+      if (current < cost) {
+        alert(`Is perk ke liye ${cost} Coins chahiye! (Abhi aapke paas ${current} Coins hain)`);
+        return;
+      }
+
+      setCoins(current - cost);
+      const unlocked = getUnlockedPerks();
+      if (!unlocked.includes(id)) unlocked.push(id);
+      localStorage.setItem('parchavani_unlocked_perks', JSON.stringify(unlocked));
+      refreshPerkButtons();
+      alert('🎉 Perk unlocked successfully!');
+    });
+  });
+
+  // Redeem Pharmacy Deal Coupon
+  document.querySelectorAll('.btn-redeem-coupon').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cost = parseInt(btn.dataset.cost, 10);
+      const code = btn.dataset.code;
+      const url = btn.dataset.url;
+      const current = getCurrentCoins();
+
+      if (current < cost) {
+        alert(`Is coupon ke liye ${cost} Coins chahiye! (Abhi aapke paas ${current} Coins hain)`);
+        return;
+      }
+
+      setCoins(current - cost);
+      if (couponOutput) {
+        couponOutput.classList.remove('hidden');
+        couponOutput.innerHTML = `
+          <strong>🎉 Coupon Unlocked!</strong><br/>
+          Code: <code>${code}</code><br/>
+          <a href="${url}" target="_blank" style="color:#0d9488; font-weight:600;">Open Partner Site →</a>
+        `;
+      }
+    });
+  });
+
+  // Page load par saved coins restore karna
+  const savedCoins = localStorage.getItem('parchavani_coins');
+  if (savedCoins !== null && getCurrentCoins() === 0) {
+    setCoins(parseInt(savedCoins, 10) || 0);
+  }
+});

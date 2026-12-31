@@ -284,3 +284,138 @@ header.topbar::after {
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
+/* === Rewards Store Modal === */
+.rewards-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 16px;
+}
+.rewards-modal.hidden { display: none; }
+
+.rewards-modal-content {
+  background: #ffffff;
+  color: #0f172a;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.28);
+}
+
+body.theme-dark .rewards-modal-content {
+  background: #1e293b;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+}
+
+.rewards-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.rewards-header h3 { margin: 0; font-size: 1.2rem; }
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rewards-balance {
+  display: flex;
+  justify-content: space-between;
+  background: rgba(13, 148, 136, 0.12);
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.watch-ad-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+}
+.watch-ad-card p { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.9; }
+.btn-ad {
+  background: #f59e0b;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rewards-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tab-btn {
+  flex: 1;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: transparent;
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active {
+  background: #0d9488;
+  color: #fff;
+  border-color: #0d9488;
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+.reward-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+.reward-item p { margin: 2px 0 0; font-size: 0.8rem; opacity: 0.8; }
+
+.btn-redeem, .btn-redeem-coupon {
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-redeem:disabled {
+  background: #64748b;
+  cursor: not-allowed;
+}
+
+.coupon-output {
+  margin-top: 12px;
+  padding: 10px;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px dashed #10b981;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.coupon-output.hidden { display: none; }
