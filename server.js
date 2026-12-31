@@ -300,17 +300,49 @@ async function fetchFromOpenFDA(query) {
 }
 
 // Gemini API + Google Search Grounding Helper
+// Gemini API + Fast Retry & Fallback Helper
+async function callGeminiOnce(modelName, payload, apiKey, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      }
+    );
+    clearTimeout(timer);
+    const data = await res.json();
+
+    if (data?.error) {
+      console.log(`Model ${modelName} failed:`, JSON.stringify(data));
+      return { ok: false, code: data.error.code };
+    }
+
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!text) return { ok: false, code: 0 };
+    return { ok: true, text };
+  } catch (err) {
+    clearTimeout(timer);
+    console.log(`Error with ${modelName}:`, err.message);
+    return { ok: false, code: 0 };
+  }
+}
+
 async function askGeminiWithSearch(medicineName, lang = 'hi-IN') {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-  console.log('ERROR: GEMINI_API_KEY missing in environment!');
-  return null;
-};
+    console.log('ERROR: GEMINI_API_KEY missing in environment!');
+    return null;
+  }
 
   const targetLang = lang === 'hi-IN' ? 'simple Hindi (Devanagari script)' : 'simple English';
   const prompt = `
 You are a helpful medical assistant for an Indian app called ParchaVani.
-Search Google for the medicine "${medicineName}" (it could be an Indian brand, Ayurvedic medicine, or generic salt; handle minor spelling mistakes like "gassex" -> "Gasex").
+Explain the medicine "${medicineName}" (it could be an Indian brand, Ayurvedic medicine, or generic).
 Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys in ${targetLang}:
 {
   "medicine": "Exact corrected medicine name",
@@ -318,47 +350,41 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
   "instruction": "1 short sentence on how it is generally taken",
   "warning": "1 short sentence precaution including consulting a doctor"
 }
-`.trim();
+  `.trim();
 
-  const MODELS = [
-  'gemini-3.5-flash-lite', // 1st try: best aur latest free model
-  'gemini-4-hydrogen', // 2nd try: ultra-fast, busy time mein bhi chalta hai
-  'gemini-3.8-flash'       // 3rd try: backup
-];
+  const model = 'gemini-3.5-flash-lite';
 
-for (const model of MODELS) {
-  try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(30000), // 30 seconds timeout
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+  // Step 1: Google Search ke saath try karo (12s timeout)
+  const payloadWithSearch = {
+    contents: [{ parts: [{ text: prompt }] }],
+    tools: [{ google_search: {} }]
+  };
 
-    const data = await res.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  let result = await callGeminiOnce(model, payloadWithSearch, apiKey, 12000);
 
-    if (rawText) {
-      const cleaned = rawText.replace(/```json|```/g, '').trim();
-      const parsed = JSON.parse(cleaned);
-      console.log(`Success with model: ${model}`);
-      return { ...parsed, mode: 'live-gemini-search', modelUsed: model };
-    }
-
-    console.error(`Model ${model} failed:`, JSON.stringify(data));
-  } catch (err) {
-    console.error(`Error with ${model}:`, err.message);
+  // Agar 503 (high demand) ho toh 1.5s ruk kar ek baar retry karo
+  if (!result.ok && result.code === 503) {
+    console.log('503 spike — retrying without search in 1.5s...');
+    await new Promise(r => setTimeout(r, 1500));
   }
-}
 
-return null;
+  // Step 2: Agar fail/timeout ho, toh turant bina Google Search ke call karo (super fast!)
+  if (!result.ok) {
+    const payloadFast = {
+      contents: [{ parts: [{ text: prompt }] }]
+    };
+    result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
+  }
+
+  if (!result.ok) return null;
+
+  try {
+    const cleaned = result.text.replace(/```json|```/g, '').trim();
+    return JSON.parse(cleaned);
+  } catch (e) {
+    console.log('JSON parse error:', e.message);
+    return null;
+  }
 }
 app.post('/api/scan-medicine', async (req, res) => {
   try {
