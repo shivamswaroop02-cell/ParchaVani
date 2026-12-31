@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ParchaVani</string>
+    <string name="title_activity_main">ParchaVani</string>
+    <string name="package_name">com.parchavani.app</string>
+    <string name="custom_url_scheme">com.parchavani.app</string>
+</resources>
