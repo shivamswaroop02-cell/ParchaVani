@@ -453,6 +453,10 @@ if (cameraBtn && cameraInput) {
             mimeType: file.type
           })
         });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
 
         const data = await res.json();
         const detectedName = (data.medicineName || '').trim();
@@ -467,7 +471,7 @@ if (cameraBtn && cameraInput) {
         if (scanActions) scanActions.style.display = 'flex';
       } catch (err) {
         console.error(err);
-        cameraStatus.textContent = '❌ Scan failed. Internet ya server check karein.';
+        cameraStatus.textContent = '❌ Scan failed:'+ err.message;
       }
     };
     reader.readAsDataURL(file);
