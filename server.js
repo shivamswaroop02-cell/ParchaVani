@@ -5,7 +5,7 @@ const path = require('path');
 const app = express();
 const DATA_FILE = path.join(__dirname, 'data', 'medicines.json');
 
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
