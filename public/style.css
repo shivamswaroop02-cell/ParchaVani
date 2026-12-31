@@ -231,3 +231,56 @@ body.theme-dark .explain-box {
 body.theme-dark #explainResult * {
   color: #f1f5f9 !important;
 }
+/* === Premium Header Banner & PV Logo Upgrade === */
+header.topbar {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 50%, #115e59 100%) !important;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 24px rgba(13, 148, 136, 0.28);
+}
+
+/* बैनर में हल्का ग्लो/सजावटी सर्कल */
+header.topbar::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 170px;
+  height: 170px;
+  background: radial-gradient(circle, rgba(94, 234, 212, 0.28) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+header.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: -50px;
+  left: 35%;
+  width: 140px;
+  height: 140px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* PV Logo को प्रीमियम ग्रेडिएंट बैज बनाना */
+.logo-badge {
+  background: linear-gradient(135deg, #ffffff 0%, #ccfbf1 100%) !important;
+  color: #0f766e !important;
+  border: 2px solid rgba(255, 255, 255, 0.75) !important;
+  border-radius: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.5px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18), inset 0 1px 2px rgba(255, 255, 255, 0.9) !important;
+}
+
+/* Adherence Pill को Glassy लुक देना */
+.adherence-pill,
+#adherenceBadge {
+  background: rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
