@@ -120,6 +120,9 @@ async function loadMedicines() {
   const takenCount = activeMeds.filter(m => m.taken).length;
   const pct = activeMeds.length ? Math.round((takenCount / activeMeds.length) * 100) : 0;
   adherenceBadge.textContent = `Today's Adherence: ${pct}% (${takenCount}/${activeMeds.length})`;
+  window.latestMedicines = activeMeds;
+  loadUserStats();
+  checkAndRewardDailyStreak(activeMeds);
 }
 
 window.loadMedicines = loadMedicines;
@@ -261,3 +264,174 @@ if (explainBtn) {
 }
 
 loadMedicines();
+// --- 1. HEALTH STREAKS & FAIR COINS (30 Days = 100 Coins) ---
+const streakBadge = document.getElementById('streakBadge');
+const coinsBadge = document.getElementById('coinsBadge');
+
+function getTodayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getYesterdayStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
+
+async function loadUserStats() {
+  if (!window.currentUserId || !window.db) {
+    if (streakBadge) streakBadge.textContent = `🔥 Streak: 0/30 Days`;
+    if (coinsBadge) coinsBadge.textContent = `🪙 Coins: 0`;
+    return;
+  }
+
+  const { doc, getDoc } = window.firestore;
+  const statsRef = doc(window.db, 'userStats', window.currentUserId);
+  const snap = await getDoc(statsRef);
+
+  if (snap.exists()) {
+    const data = snap.data();
+    if (streakBadge) streakBadge.textContent = `🔥 Streak: ${data.currentStreak || 0}/30 Days`;
+    if (coinsBadge) coinsBadge.textContent = `🪙 Coins: ${data.coins || 0}`;
+  } else {
+    if (streakBadge) streakBadge.textContent = `🔥 Streak: 0/30 Days`;
+    if (coinsBadge) coinsBadge.textContent = `🪙 Coins: 0`;
+  }
+}
+
+async function checkAndRewardDailyStreak(activeMeds) {
+  if (!window.currentUserId || !window.db || !activeMeds || activeMeds.length === 0) return;
+
+  const allTaken = activeMeds.every(m => m.taken === true);
+  if (!allTaken) return;
+
+  const { doc, getDoc, setDoc } = window.firestore;
+  const statsRef = doc(window.db, 'userStats', window.currentUserId);
+  const snap = await getDoc(statsRef);
+
+  const today = getTodayStr();
+  const yesterday = getYesterdayStr();
+
+  let coins = 0;
+  let currentStreak = 0;
+  let lastCompletedDate = '';
+
+  if (snap.exists()) {
+    const data = snap.data();
+    coins = data.coins || 0;
+    currentStreak = data.currentStreak || 0;
+    lastCompletedDate = data.lastCompletedDate || '';
+  }
+
+  if (lastCompletedDate === today) return;
+
+  if (lastCompletedDate === yesterday) {
+    currentStreak += 1;
+  } else {
+    currentStreak = 1;
+  }
+
+  // Fair Math: +3 coins/day + 10 bonus on Day 30 (Total 100 Coins)
+  let earnedToday = 3;
+  let bonusMsg = '';
+  if (currentStreak % 30 === 0) {
+    earnedToday += 10;
+    bonusMsg = ' +10 Bonus (30-Day Streak Complete!)';
+  }
+
+  coins += earnedToday;
+
+  await setDoc(statsRef, {
+    userId: window.currentUserId,
+    coins,
+    currentStreak,
+    lastCompletedDate: today
+  }, { merge: true });
+
+  if (streakBadge) streakBadge.textContent = `🔥 Streak: ${currentStreak}/30 Days`;
+  if (coinsBadge) coinsBadge.textContent = `🪙 Coins: ${coins}`;
+  speakText(`Badhai ho! Aaj ki saari dawaiyan poori hui. Aapko ${earnedToday} coins mile.`);
+  alert(`🎉 Daily Goal Complete! +${earnedToday} Health Coins${bonusMsg}`);
+}
+
+// --- 2. CUSTOM THEMES (Saved in localStorage) ---
+const themeSelect = document.getElementById('themeSelect');
+function applyTheme(theme) {
+  document.body.classList.remove('theme-dark', 'theme-teal');
+  if (theme === 'dark') document.body.classList.add('theme-dark');
+  if (theme === 'teal') document.body.classList.add('theme-teal');
+  localStorage.setItem('parchavani_theme', theme);
+}
+
+if (themeSelect) {
+  const savedTheme = localStorage.getItem('parchavani_theme') || 'light';
+  themeSelect.value = savedTheme;
+  applyTheme(savedTheme);
+  themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+}
+
+// --- 3. PDF HEALTH REPORT GENERATOR (Zero external library needed) ---
+const pdfReportBtn = document.getElementById('pdfReportBtn');
+if (pdfReportBtn) {
+  pdfReportBtn.addEventListener('click', () => {
+    const meds = window.latestMedicines || [];
+    const today = new Date().toLocaleDateString('en-IN');
+    const takenCount = meds.filter(m => m.taken).length;
+    const pct = meds.length ? Math.round((takenCount / meds.length) * 100) : 0;
+
+    const rows = meds.length
+      ? meds.map(m => `
+          <tr>
+            <td>${m.name}</td>
+            <td>${m.dosage}</td>
+            <td>${m.slot}</td>
+            <td>${m.timing}</td>
+            <td>${m.taken ? '✓ Taken' : 'Pending'}</td>
+          </tr>
+        `).join('')
+      : `<tr><td colspan="5" style="text-align:center;">No active medicines scheduled.</td></tr>`;
+
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html>
+        <head>
+          <title>ParchaVani Health Report - ${today}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #111; }
+            h1 { color: #0f766e; margin-bottom: 4px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+            th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+            th { background: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <h1>ParchaVani — Medicine & Adherence Report</h1>
+          <p><strong>Date:</strong> ${today} | <strong>Adherence:</strong> ${pct}% (${takenCount}/${meds.length})</p>
+          <table>
+            <thead>
+              <tr><th>Medicine</th><th>Dosage</th><th>Slot</th><th>Timing</th><th>Status</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <p style="margin-top:20px; font-size:12px; color:#666;">Generated via ParchaVani Voice-First Medicine Assistant</p>
+        </body>
+      </html>
+    `);
+    win.document.close();
+    win.print();
+  });
+}
+
+// --- 4. CAMERA SCAN BUTTON ---
+const cameraBtn = document.getElementById('cameraBtn');
+const cameraInput = document.getElementById('cameraInput');
+const cameraStatus = document.getElementById('cameraStatus');
+
+if (cameraBtn && cameraInput) {
+  cameraBtn.addEventListener('click', () => cameraInput.click());
+  cameraInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    cameraStatus.textContent = `Photo captured (${file.name})! AI reading backend next step mein connect karenge.`;
+  });
+}

@@ -6,6 +6,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ParchaVani — Voice Medicine & Prescription Assistant</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Custom Themes (Light default, Dark & Calm Teal) */
+    body.theme-dark {
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    body.theme-dark .card,
+    body.theme-dark .med-item {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    body.theme-teal {
+      background: #e6f4f1;
+      color: #0d3b38;
+    }
+    body.theme-teal .card,
+    body.theme-teal .med-item {
+      background: #ffffff;
+      border-left: 4px solid #0f766e;
+    }
+    #statsBar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin: 10px auto;
+      padding: 8px 16px;
+      max-width: 900px;
+      font-weight: 600;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -20,20 +53,42 @@
   </header>
 
   <!-- Login / Logout UI Bar -->
-<div id="auth-section" style="padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto;">
-  <span id="user-info"></span>
-  <button id="login-btn" style="padding: 8px 16px; cursor: pointer;">Sign in with Google</button>
-  <button id="logout-btn" style="padding: 8px 16px; cursor: pointer; display: none;">Logout</button>
-</div>
+  <div id="auth-section" style="padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 0 auto;">
+    <span id="user-info"></span>
+    <button id="login-btn" style="padding: 8px 16px; cursor: pointer;">Sign in with Google</button>
+    <button id="logout-btn" style="padding: 8px 16px; cursor: pointer; display: none;">Logout</button>
+  </div>
+
+  <!-- Phase 1: Streak, Coins, Theme Switcher & PDF Report -->
+  <div id="statsBar">
+    <span id="streakBadge">🔥 Streak: 0/30 Days</span>
+    <span id="coinsBadge">🪙 Coins: 0</span>
+    <select id="themeSelect" class="btn btn-sm btn-secondary" style="padding: 4px 8px;">
+      <option value="light">☀️ Light</option>
+      <option value="dark">🌙 Dark</option>
+      <option value="teal">🌿 Calm Teal</option>
+    </select>
+    <button type="button" id="pdfReportBtn" class="btn btn-sm btn-secondary">
+      📄 PDF Report
+    </button>
+  </div>
+
   <main class="container">
-    <!-- Voice Command & Quick Add Section -->
+    <!-- Voice Command, Camera Scan & Quick Add Section -->
     <section class="card voice-card">
-      <div class="card-header">
+      <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
         <h2>Speak or Add Medicine</h2>
-        <button id="voiceBtn" class="btn btn-voice" type="button">
-          🎤 Speak Medicine
-        </button>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button id="voiceBtn" class="btn btn-voice" type="button">
+            🎤 Speak Medicine
+          </button>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display: none;" />
+          <button type="button" id="cameraBtn" class="btn btn-secondary">
+            📷 Scan Parcha
+          </button>
+        </div>
       </div>
+      <p id="cameraStatus" class="hint" style="margin-bottom: 4px;"></p>
       <p id="voiceStatus" class="hint">
         Tap "Speak Medicine" and say e.g. <em>"Add Paracetamol 500mg for Morning after breakfast"</em>, or fill below:
       </p>
@@ -60,15 +115,15 @@
       <div class="explainer-input" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
         <input type="text" id="explainQuery" placeholder="Enter medicine name to understand use & precautions..." style="flex: 1 1 100%; min-width: 0;" />
         <button id="explainBtn" class="btn btn-primary" type="button">Explain</button>
-        <button class="btn btn-sm btn-secondary" type="button" onclick="window.currentLang = (window.currentLang ==='hi-IN') ? 'en-IN' : 'hi-IN'; this.textContent = (window.currentLang === 'hi-IN') ? '🇮🇳 Hindi Voice' : '🇬🇧 English Voice';">🇮🇳 Hindi Voice</button>
+        <button class="btn btn-sm btn-secondary" type="button" onclick="window.currentLang = (window.currentLang === 'hi-IN') ? 'en-IN' : 'hi-IN'; this.textContent = (window.currentLang === 'hi-IN') ? '🇮🇳 Hindi Voice' : '🇬🇧 English Voice';">🇮🇳 Hindi Voice</button>
       </div>
       <div id="explainResult" class="explain-box hidden"></div>
     </section>
 
     <!-- Daily Medicine Slots -->
-     <button class="btn btn-sm btn-secondary" onclick="toggleShowHidden()" style="margin: 10px 0;">
-  👁 Show / Hide Archived Medicines
-</button>
+    <button class="btn btn-sm btn-secondary" onclick="toggleShowHidden()" style="margin: 10px 0;">
+      👁 Show / Hide Archived Medicines
+    </button>
     <section class="slots-grid">
       <div class="card slot-col">
         <h3>🌅 Morning</h3>
@@ -96,34 +151,45 @@
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      getDocs,
+      getDoc,
+      setDoc,
+      query,
+      where,
+      doc,
+      updateDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
     const firebaseConfig = {
-  apiKey: "AIzaSyDgFqJQ1cUHCF6qWYKI9e1y7D-zd5OQ6Do",
-  authDomain: "parchavani-v2.firebaseapp.com",
-  projectId: "parchavani-v2",
-  storageBucket: "parchavani-v2.firebasestorage.app",
-  messagingSenderId: "1024335368075",
-  appId: "1:1024335368075:web:1f025708098a26b86a698e"
-};
+      apiKey: "AIzaSyDgFqJQ1cUHCF6qWYKI9e1y7D-zd5OQ6Do",
+      authDomain: "parchavani-v2.firebaseapp.com",
+      projectId: "parchavani-v2",
+      storageBucket: "parchavani-v2.firebasestorage.app",
+      messagingSenderId: "1024335368075",
+      appId: "1:1024335368075:web:1f025708098a26b86a698e"
+    };
 
     const app = initializeApp(firebaseConfig);
-    // Import mein yeh line add karo (existing imports ke neeche):
-import {
-  getFirestore,
-  collection,
-  addDoc,
-  getDocs,
-  query,
-  where,
-  doc,
-  updateDoc,
-  deleteDoc
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    const db = getFirestore(app);
+    window.db = db;
+    window.firestore = {
+      collection,
+      addDoc,
+      getDocs,
+      getDoc,
+      setDoc,
+      query,
+      where,
+      doc,
+      updateDoc,
+      deleteDoc
+    };
 
-// const app = initializeApp(firebaseConfig); ke neeche yeh add karo:
-const db = getFirestore(app);
-window.db = db;
-window.firestore = { collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc };
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
 
@@ -145,21 +211,20 @@ window.firestore = { collection, addDoc, getDocs, query, where, doc, updateDoc, 
     });
 
     onAuthStateChanged(auth, (user) => {
-  if (user) {
-    window.currentUserId = user.uid;
-    userInfo.textContent = `Hi, ${user.displayName}`;
-    loginBtn.style.display = "none";
-    logoutBtn.style.display = "inline-block";
-    if (typeof window.loadMedicines === "function") window.loadMedicines();
-  } else {
-    window.currentUserId = null;
-    userInfo.textContent = "Please sign in to manage your medicines";
-    loginBtn.style.display = "inline-block";
-    logoutBtn.style.display = "none";
-    if (typeof window.loadMedicines === "function") window.loadMedicines();
-  }
-});
+      if (user) {
+        window.currentUserId = user.uid;
+        userInfo.textContent = `Hi, ${user.displayName}`;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+        if (typeof window.loadMedicines === "function") window.loadMedicines();
+      } else {
+        window.currentUserId = null;
+        userInfo.textContent = "Please sign in to manage your medicines";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+        if (typeof window.loadMedicines === "function") window.loadMedicines();
+      }
+    });
   </script>
-
 </body>
 </html>
