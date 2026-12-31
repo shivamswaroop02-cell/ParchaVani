@@ -367,9 +367,9 @@ app.post('/api/scan-medicine', async (req, res) => {
       return res.status(400).json({ error: 'No image provided' });
     }
 
-    const prompt = `Look at this medicine strip or prescription image. 
-Extract ONLY the primary medicine name (and strength if visible, e.g., "Dolo 650"). 
-Reply with ONLY the medicine name, nothing else. If unreadable, reply "UNKNOWN".`;
+    const prompt = `Look at this medicine strip, bottle, or prescription image (even if it is rotated sideways or upside down).
+Extract ONLY the primary medicine brand name and strength (e.g., "Nosikind 0.1%" or "Dolo 650").
+If there is readable text, return the medicine name. Reply "UNKNOWN" only if completely blank or unreadable.`;
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
@@ -395,6 +395,7 @@ Reply with ONLY the medicine name, nothing else. If unreadable, reply "UNKNOWN".
     );
 
     const data = await response.json();
+    console.log('Gemini scan response:', JSON.stringify(data));
     const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'UNKNOWN';
     res.json({ medicineName: text });
   } catch (err) {
