@@ -220,3 +220,14 @@ input, select {
     grid-template-columns: 1fr;
   }
 }
+/* Fix Explanation Box in Dark Mode */
+body.theme-dark #explainResult,
+body.theme-dark .explain-box {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+body.theme-dark #explainResult * {
+  color: #f1f5f9 !important;
+}
