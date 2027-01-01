@@ -349,6 +349,7 @@ if (explainBtn) {
 if (speakGuideBtn) {
   speakGuideBtn.addEventListener('click', () => {
     const lang = window.currentLang || 'hi-IN';
+    alert('Read Aloud clicked! Text: ' + (lastSpokenGuide ? lastSpokenGuide.slice(0, 40) : 'EMPTY'));
     if (lastSpokenGuide) {
       speakText(lastSpokenGuide, lang);
     } else {
