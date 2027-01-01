@@ -339,12 +339,20 @@ voiceBtn.addEventListener('click', () => {
   };
 });
 
+if (explainBtn) {
+  explainBtn.addEventListener('click', () => {
+    const query = document.getElementById('explainQuery').value;
+    explainMedicine(query);
+  });
+}
+
 if (speakGuideBtn) {
   speakGuideBtn.addEventListener('click', () => {
+    const lang = window.currentLang || 'hi-IN';
     if (lastSpokenGuide) {
-      speakText(lastSpokenGuide, currentLang);
+      speakText(lastSpokenGuide, lang);
     } else {
-      speakText('Pehle koi dawai search karein.', currentLang);
+      speakText('Pehle koi dawai search karein.', lang);
     }
   });
 }
