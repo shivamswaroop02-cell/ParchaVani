@@ -7,36 +7,35 @@ function getAdMob() {
   return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.AdMob : null;
 }
 // Native Android Text-to-Speech (Web browser fallback ke saath)
-async function speakText(text, lang = 'hi-IN') {
+let currentAudio = null;
+
+function speakText(text, lang = 'hi-IN') {
   if (!text || !text.trim()) return;
 
-  const TTS = window.Capacitor && window.Capacitor.Plugins
-    ? window.Capacitor.Plugins.TextToSpeech
-    : null;
-
-  if (TTS) {
-    try {
-      await TTS.speak({
-        text: text,
-        lang: lang,
-        rate: 0.95,
-        pitch: 1.0,
-        volume: 1.0
-      });
-      return;
-    } catch (err) {
-      console.error('TTS Plugin failed, falling back to speechSynthesis:', err);
-    }
+  // 1. Pehle se chal rahi aawaz ko roko
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
   }
-
-  // Website / WebView Fallback (jo website par chal raha hai)
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
   }
+
+  // 2. Seedhe HTML5 Audio se TTS play karo (Android WebView mein 100% bajta hai)
+  const shortLang = lang.split('-')[0] || 'hi';
+  const cleanText = text.trim().slice(0, 180);
+  const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=${shortLang}&client=tw-ob`;
+
+  currentAudio = new Audio(audioUrl);
+  currentAudio.play().catch((err) => {
+    // Fallback agar internet na ho ya audio block ho
+    if ('speechSynthesis' in window) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = 0.95;
+      window.speechSynthesis.speak(utter);
+    }
+  });
 }
 // 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
 async function initAdMob() {
