@@ -1,6 +1,6 @@
-// Google Real AdMob IDs (ParchaVani)
-const BANNER_AD_ID = 'ca-app-pub-1762441101025588/8101992773';
-const REWARDED_AD_ID = 'ca-app-pub-1762441101025588/3368540842';
+// Testing IDs (Play Store Launch se pehle wapas Real IDs lagana!)
+const BANNER_AD_ID = 'ca-app-pub-3940256099942544/6300978111';
+const REWARDED_AD_ID = 'ca-app-pub-3940256099942544/5224354917';
 
 // Capacitor AdMob Plugin को सुरक्षित तरीके से एक्सेस करना
 function getAdMob() {
@@ -48,14 +48,14 @@ async function initAdMob() {
   if (!AdMob) return; // वेब ब्राउज़र में होने पर क्रैश नहीं होगा
 
   try {
-    await AdMob.initialize({ initializeForTesting: false });
+    await AdMob.initialize({ initializeForTesting: true });
 
     await AdMob.showBanner({
       adId: BANNER_AD_ID,
       adSize: 'ADAPTIVE_BANNER',
       position: 'BOTTOM_CENTER',
       margin: 0,
-      isTesting: false,
+      isTesting: true,
     });
   } catch (err) {
     console.error('AdMob init/banner error:', err);
@@ -78,7 +78,7 @@ async function showRewardedAdForCoins(onRewardEarned) {
 
     await AdMob.prepareRewardVideoAd({
       adId: REWARDED_AD_ID,
-      isTesting: false,
+      isTesting: true,
     });
 
     await AdMob.showRewardVideoAd();
@@ -217,12 +217,14 @@ medForm.addEventListener('submit', async (e) => {
     dosage: document.getElementById('medDosage').value.trim(),
     slot: document.getElementById('medSlot').value,
     timing: document.getElementById('medTiming').value.trim(),
+    exactTime: document.getElementById('medExactTime')?.value || ' ',
     taken: false,
     active: true,
     createdAt: Date.now()
   };
 
   await addDoc(collection(window.db, 'medicines'), payload);
+  await scheduleMedicineAlarm(payload);
 
   speakText(`${payload.name} added for ${payload.slot}.`);
   medForm.reset();
@@ -774,4 +776,78 @@ document.addEventListener('DOMContentLoaded', () => {
   if (savedCoins !== null && getCurrentCoins() === 0) {
     setCoins(parseInt(savedCoins, 10) || 0);
   }
+});
+// Capacitor Local Notifications (Medicine Reminder / Alarm)
+function getLocalNotifications() {
+  return window.Capacitor && window.Capacitor.Plugins
+    ? window.Capacitor.Plugins.LocalNotifications
+    : null;
+}
+
+// App start hone par notification permission maango
+async function initMedicineReminders() {
+  const LocalNotifications = getLocalNotifications();
+  if (!LocalNotifications) return;
+
+  try {
+    const perm = await LocalNotifications.requestPermissions();
+    if (perm.display === 'granted') {
+      console.log('Medicine reminder permission granted');
+    }
+  } catch (err) {
+    console.error('Notification permission error:', err);
+  }
+}
+
+// Kisi dawai ke liye daily repeating alarm set karo (e.g., slot = 'Morning' | 'Afternoon' | 'Night')
+async function scheduleMedicineAlarm(med) {
+  const LocalNotifications = getLocalNotifications();
+  if (!LocalNotifications) return;
+
+  // Slot ke hisaab se default time (24-hour format)
+  let hour = 8, minute = 30;
+  const slotLower = (med.slot || '').toLowerCase();
+  if (slotLower.includes('afternoon') || slotLower.includes('dopahar')) {
+    hour = 13; minute = 30;
+  } else if (slotLower.includes('night') || slotLower.includes('raat')) {
+    hour = 20; minute = 0;
+  }
+
+  if (med.exactTime && med.exactTime.includes(':')) {
+  const [h, m] = med.exactTime.split(':').map(Number);
+  hour = h;
+  minute = m;
+}
+  // Unique numeric ID (Android ko integer ID chahiye)
+  const notifId = Math.abs(
+    String(med.id || Date.now())
+      .split('')
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+  ) % 100000;
+
+  try {
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: notifId,
+          title: '⏰ Dawai ka samay ho gaya!',
+          body: `${med.name} (${med.dosage || '1 Tablet'}) — ${med.timing || med.slot}`,
+          schedule: {
+            on: { hour, minute },
+            repeats: true,
+            allowWhileIdle: true
+          },
+          smallIcon: 'ic_launcher'
+        }
+      ]
+    });
+    console.log('Alarm scheduled for:', med.name, `${hour}:${minute}`);
+  } catch (err) {
+    console.error('Alarm schedule error:', err);
+  }
+}
+
+// App load par permission call karo
+document.addEventListener('DOMContentLoaded', () => {
+  initMedicineReminders();
 });
