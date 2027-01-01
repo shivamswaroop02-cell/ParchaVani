@@ -6,7 +6,8 @@ const REWARDED_AD_ID = 'ca-app-pub-1762441101025588/3368540842';
 function getAdMob() {
   return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.AdMob : null;
 }
-// Native Android Text-to-Speech (Web browser fallback ke saath)
+
+// Native Android Text-to-Speech (Render /api/tts MP3 Audio + fallback ke saath)
 let currentAudio = null;
 
 function speakText(text, lang = 'hi-IN') {
@@ -21,14 +22,15 @@ function speakText(text, lang = 'hi-IN') {
     window.speechSynthesis.cancel();
   }
 
-  // 2. Seedhe HTML5 Audio se TTS play karo (Android WebView mein 100% bajta hai)
+  // 2. Seedhe Render /api/tts proxy se HTML5 Audio play karo
   const shortLang = lang.split('-')[0] || 'hi';
   const cleanText = text.trim().slice(0, 180);
   const audioUrl = `https://parchavani.onrender.com/api/tts?text=${encodeURIComponent(cleanText)}&lang=${shortLang}`;
 
   currentAudio = new Audio(audioUrl);
+  currentAudio.crossOrigin = 'anonymous';
   currentAudio.play().catch((err) => {
-    // Fallback agar internet na ho ya audio block ho
+    // Fallback agar internet na ho ya autoplay block ho
     if ('speechSynthesis' in window) {
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = lang;
@@ -37,13 +39,14 @@ function speakText(text, lang = 'hi-IN') {
     }
   });
 }
+
 // 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
 async function initAdMob() {
   const AdMob = getAdMob();
   if (!AdMob) return; // वेब ब्राउज़र में होने पर क्रैश नहीं होगा
 
   try {
-    await AdMob.initialize({ initializeForTesting: false});
+    await AdMob.initialize({ initializeForTesting: false });
 
     await AdMob.showBanner({
       adId: BANNER_AD_ID,
@@ -87,6 +90,7 @@ async function showRewardedAdForCoins(onRewardEarned) {
 document.addEventListener('DOMContentLoaded', () => {
   initAdMob();
 });
+
 window.currentLang = window.currentLang || 'hi-IN';
 const medForm = document.getElementById('medForm');
 const voiceBtn = document.getElementById('voiceBtn');
@@ -109,26 +113,6 @@ async function translateToHindi(text) {
   } catch (err) {
     return text;
   }
-}
-
-async function speakText(text, lang = 'hi-IN') {
-  if (!('speechSynthesis' in window)) return;
-  if (lang === 'hi-IN') {
-    text = await translateToHindi(text);
-  }
-  window.speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = lang;
-  utterance.rate = 0.92;
-
-  const voices = window.speechSynthesis.getVoices();
-  const preferredVoice = voices.find(v => v.lang.toLowerCase().includes(lang.toLowerCase()));
-  if (preferredVoice) {
-    utterance.voice = preferredVoice;
-  }
-
-  window.speechSynthesis.speak(utterance);
 }
 
 // Toggle button function (Hidden medicines dekhne ya chhupane ke liye)
@@ -269,7 +253,7 @@ async function explainMedicine(name) {
   explainResult.classList.remove('hidden');
   explainResult.innerHTML = `<p><em>Searching database for "${name}"...</em></p>`;
 
- const res = await fetch('https://parchavani.onrender.com/api/explain', {
+  const res = await fetch('https://parchavani.onrender.com/api/explain', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: name, lang: currentLang })
@@ -364,6 +348,7 @@ if (speakGuideBtn) {
 }
 
 loadMedicines();
+
 // --- 1. HEALTH STREAKS & FAIR COINS (30 Days = 100 Coins) ---
 const streakBadge = document.getElementById('streakBadge');
 const coinsBadge = document.getElementById('coinsBadge');
@@ -601,7 +586,7 @@ if (cameraBtn && cameraInput) {
         if (scanActions) scanActions.style.display = 'flex';
       } catch (err) {
         console.error(err);
-        cameraStatus.textContent = '❌ Scan failed:'+ err.message;
+        cameraStatus.textContent = '❌ Scan failed:' + err.message;
       }
     };
     reader.readAsDataURL(file);
@@ -637,6 +622,7 @@ if (scanExplainBtn) {
     cameraStatus.textContent = `🔊 "${lastScannedMed}" ke baare mein jaankari nikaal rahe hain...`;
   });
 }
+
 // === Rewards Store Modal Logic ===
 document.addEventListener('DOMContentLoaded', () => {
   const openBtn = document.getElementById('openRewardsBtn');

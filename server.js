@@ -306,7 +306,6 @@ async function fetchFromOpenFDA(query) {
   };
 }
 
-// Gemini API + Google Search Grounding Helper
 // Gemini API + Fast Retry & Fallback Helper
 async function callGeminiOnce(modelName, payload, apiKey, timeoutMs = 12000) {
   const controller = new AbortController();
@@ -535,6 +534,7 @@ app.get('/api/tts', async (req, res) => {
       headers: { 'User-Agent': 'Mozilla/5.0' }
     });
     res.set('Content-Type', 'audio/mpeg');
+    res.set('Access-Control-Allow-Origin', '*');
     const buffer = await response.arrayBuffer();
     res.send(Buffer.from(buffer));
   } catch (err) {
