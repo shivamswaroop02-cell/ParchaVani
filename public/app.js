@@ -345,10 +345,13 @@ voiceBtn.addEventListener('click', () => {
   };
 });
 
-if (explainBtn) {
-  explainBtn.addEventListener('click', () => {
-    const query = document.getElementById('explainQuery').value;
-    explainMedicine(query);
+if (speakGuideBtn) {
+  speakGuideBtn.addEventListener('click', () => {
+    if (lastSpokenGuide) {
+      speakText(lastSpokenGuide, currentLang);
+    } else {
+      speakText('Pehle koi dawai search karein.', currentLang);
+    }
   });
 }
 
@@ -564,7 +567,7 @@ if (cameraBtn && cameraInput) {
     reader.onloadend = async () => {
       try {
         const base64Data = reader.result.split(',')[1];
-        const res = await fetch('/api/scan-medicine', {
+        const res = await fetch('htpps://parchavani.onrender.com/api/scan-medicine', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
