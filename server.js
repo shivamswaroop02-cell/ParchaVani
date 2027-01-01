@@ -531,6 +531,35 @@ let currentAudio = null;
 app.get('/api/tts', async (req, res) => {
   const { text = '', lang = 'hi' } = req.query;
   if (!text.trim()) return res.status(400).send('Text missing');
+  app.post('/api/tts', async (req, res) => {
+  const { text = '', lang = 'hi' } = req.body || {};
+  if (!text.trim()) return res.status(400).send('Text missing');
+
+  try {
+    const tts = new MsEdgeTTS();
+    const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural';
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
+    const { audioStream } = tts.toStream(text.trim());
+    const chunks = [];
+
+    audioStream.on('data', (chunk) => chunks.push(chunk));
+    audioStream.on('end', () => {
+      const audioBuffer = Buffer.concat(chunks);
+      res.set('Content-Type', 'audio/mpeg');
+      res.set('Content-Length', audioBuffer.length);
+      res.set('Access-Control-Allow-Origin', '*');
+      res.send(audioBuffer);
+    });
+    audioStream.on('error', (err) => {
+      console.error('Edge TTS Stream Error:', err);
+      if (!res.headersSent) res.status(500).send('TTS stream error: ' + err.message);
+    });
+  } catch (err) {
+    console.error('Edge TTS Error:', err);
+    res.status(500).send('TTS failed: ' + err.message);
+  }
+});
 
   try {
     const tts = new MsEdgeTTS();

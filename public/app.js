@@ -10,10 +10,9 @@ function getAdMob() {
 // Native Android Text-to-Speech (Render /api/tts MP3 Audio + fallback ke saath)
 let currentAudio = null;
 
-function speakText(text, lang = 'hi-IN') {
+async function speakText(text, lang = 'hi-IN') {
   if (!text || !text.trim()) return;
 
-  // 1. Pehle se chal rahi aawaz ko roko
   if (currentAudio) {
     currentAudio.pause();
     currentAudio = null;
@@ -22,22 +21,25 @@ function speakText(text, lang = 'hi-IN') {
     window.speechSynthesis.cancel();
   }
 
-  // 2. Seedhe Render /api/tts proxy se HTML5 Audio play karo
-  const shortLang = lang.split('-')[0] || 'hi';
-  const cleanText = text.trim().slice(0, 180);
-  const audioUrl = `https://parchavani.onrender.com/api/tts?text=${encodeURIComponent(cleanText)}&lang=${shortLang}`;
+  try {
+    const shortLang = lang.split('-')[0] || 'hi';
+    const res = await fetch('https://parchavani.onrender.com/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text.trim(), lang: shortLang })
+    });
 
-  currentAudio = new Audio(audioUrl);
-  currentAudio.crossOrigin = 'anonymous';
-  currentAudio.play().catch((err) => {
-    // Fallback agar internet na ho ya autoplay block ho
-    if ('speechSynthesis' in window) {
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      utter.rate = 0.95;
-      window.speechSynthesis.speak(utter);
-    }
-  });
+    if (!res.ok) throw new Error('TTS HTTP ' + res.status);
+
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    currentAudio = new Audio(blobUrl);
+    currentAudio.onended = () => URL.revokeObjectURL(blobUrl);
+    await currentAudio.play();
+  } catch (err) {
+    console.error('TTS Play Error:', err);
+  }
 }
 
 // 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
