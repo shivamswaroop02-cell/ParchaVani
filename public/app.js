@@ -1,3 +1,62 @@
+// Google Official TEST Ad IDs (Live होने पर अपनी रियल IDs से बदल देना)
+const BANNER_AD_ID = 'ca-app-pub-3940256099942544/6300978111';
+const REWARDED_AD_ID = 'ca-app-pub-3940256099942544/5224354917';
+
+// Capacitor AdMob Plugin को सुरक्षित तरीके से एक्सेस करना
+function getAdMob() {
+  return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.AdMob : null;
+}
+
+// 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
+async function initAdMob() {
+  const AdMob = getAdMob();
+  if (!AdMob) return; // वेब ब्राउज़र में होने पर क्रैश नहीं होगा
+
+  try {
+    await AdMob.initialize({ initializeForTesting: true });
+
+    await AdMob.showBanner({
+      adId: BANNER_AD_ID,
+      adSize: 'ADAPTIVE_BANNER',
+      position: 'BOTTOM_CENTER',
+      margin: 0,
+      isTesting: true,
+    });
+  } catch (err) {
+    console.error('AdMob init/banner error:', err);
+  }
+}
+
+// 2. "Watch Ad for +10 Coins" बटन पर यह फंक्शन कॉल करें
+async function showRewardedAdForCoins(onRewardEarned) {
+  const AdMob = getAdMob();
+  if (!AdMob) {
+    alert('Rewarded Ads सिर्फ Android ऐप में चलते हैं!');
+    return;
+  }
+
+  try {
+    AdMob.addListener('onRewardedVideoAdReward', (rewardItem) => {
+      console.log('Reward earned:', rewardItem);
+      if (onRewardEarned) onRewardEarned(10); // +10 Coins जोड़ने के लिए
+    });
+
+    await AdMob.prepareRewardVideoAd({
+      adId: REWARDED_AD_ID,
+      isTesting: true,
+    });
+
+    await AdMob.showRewardVideoAd();
+  } catch (err) {
+    console.error('Rewarded Ad error:', err);
+    alert('Ad लोड नहीं हो पाया, कृपया थोड़ी देर बाद फिर कोशिश करें।');
+  }
+}
+
+// पेज लोड होने पर Banner शुरू करें
+document.addEventListener('DOMContentLoaded', () => {
+  initAdMob();
+});
 window.currentLang = window.currentLang || 'hi-IN';
 const medForm = document.getElementById('medForm');
 const voiceBtn = document.getElementById('voiceBtn');
@@ -370,10 +429,37 @@ if (themeSelect) {
   themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
 }
 
-// --- 3. PDF HEALTH REPORT GENERATOR (Zero external library needed) ---
+// --- 3. PDF HEALTH REPORT GENERATOR (30 Coins Pay-Per-Download + Auto-Relock) ---
 const pdfReportBtn = document.getElementById('pdfReportBtn');
 if (pdfReportBtn) {
-  pdfReportBtn.addEventListener('click', () => {
+  pdfReportBtn.addEventListener('click', async () => {
+    const PDF_COST = 30;
+    const coinsBadgeEl = document.getElementById('coinsBadge');
+    const modalBalanceEl = document.getElementById('modalCoinsBalance');
+    const match = (coinsBadgeEl?.textContent || '0').match(/\d+/);
+    const currentCoins = match ? parseInt(match[0], 10) : 0;
+
+    if (currentCoins < PDF_COST) {
+      alert(`Is Pro PDF Report ko download karne ke liye ${PDF_COST} Coins chahiye! (Abhi aapke paas ${currentCoins} Coins hain). Rewards mein jaakar ek short ad dekho aur +10 Coins kamao!`);
+      return;
+    }
+
+    const confirmUnlock = confirm(`Kya aap ${PDF_COST} Coins use karke yeh PDF report download karna chahte hain? (Download ke baad yeh wapas lock ho jayegi.)`);
+    if (!confirmUnlock) return;
+
+    // 1. Deduct 30 Coins (UI + localStorage + Firestore)
+    const newCoins = currentCoins - PDF_COST;
+    if (coinsBadgeEl) coinsBadgeEl.textContent = `🪙 Coins: ${newCoins}`;
+    if (modalBalanceEl) modalBalanceEl.textContent = newCoins;
+    localStorage.setItem('parchavani_coins', String(newCoins));
+
+    if (window.currentUserId && window.db) {
+      const { doc, setDoc } = window.firestore;
+      const statsRef = doc(window.db, 'userStats', window.currentUserId);
+      await setDoc(statsRef, { coins: newCoins }, { merge: true });
+    }
+
+    // 2. Generate & Print PDF Report
     const meds = window.latestMedicines || [];
     const today = new Date().toLocaleDateString('en-IN');
     const takenCount = meds.filter(m => m.taken).length;
@@ -419,6 +505,9 @@ if (pdfReportBtn) {
     `);
     win.document.close();
     win.print();
+
+    // 3. Auto-Relock message (har naye download par wapas 30 coins lagenge)
+    alert('✅ PDF Report unlocked & ready! Agli report ke liye wapas 30 Coins lagenge.');
   });
 }
 
@@ -525,11 +614,17 @@ document.addEventListener('DOMContentLoaded', () => {
     return match ? parseInt(match[0], 10) : 0;
   }
 
-  // Helper: Coins update karna (UI + localStorage)
-  function setCoins(amount) {
+  // Helper: Coins update karna (UI + localStorage + Firestore)
+  async function setCoins(amount) {
     if (coinsBadge) coinsBadge.textContent = `🪙 Coins: ${amount}`;
     if (modalBalance) modalBalance.textContent = amount;
     localStorage.setItem('parchavani_coins', String(amount));
+
+    if (window.currentUserId && window.db) {
+      const { doc, setDoc } = window.firestore;
+      const statsRef = doc(window.db, 'userStats', window.currentUserId);
+      await setDoc(statsRef, { coins: amount }, { merge: true });
+    }
   }
 
   // Helper: Unlocked perks load karna
@@ -575,24 +670,28 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Watch Ad Hook (+10 Coins — baad mein AdMob se connect hoga)
-  watchAdBtn?.addEventListener('click', () => {
+  // Watch Ad Hook (Connected to AdMob Rewarded Ad for +10 Coins)
+  watchAdBtn?.addEventListener('click', async () => {
     watchAdBtn.disabled = true;
-    let sec = 3;
-    watchAdBtn.textContent = `Watching... ${sec}s`;
-    const timer = setInterval(() => {
-      sec--;
-      if (sec > 0) {
-        watchAdBtn.textContent = `Watching... ${sec}s`;
-      } else {
-        clearInterval(timer);
-        const newCoins = getCurrentCoins() + 10;
-        setCoins(newCoins);
-        watchAdBtn.textContent = '+10 Coins';
-        watchAdBtn.disabled = false;
-        alert('🎉 +10 Bonus Coins added!');
-      }
-    }, 1000);
+    watchAdBtn.textContent = 'Loading Ad...';
+
+    const AdMob = getAdMob();
+    if (!AdMob) {
+      // Web browser fallback (testing ke liye)
+      alert('Rewarded Ad sirf Android app mein chalta hai!');
+      watchAdBtn.textContent = '+10 Coins';
+      watchAdBtn.disabled = false;
+      return;
+    }
+
+    await showRewardedAdForCoins(async (earnedCoins) => {
+      const newCoins = getCurrentCoins() + earnedCoins;
+      await setCoins(newCoins);
+      alert(`🎉 +${earnedCoins} Bonus Coins added!`);
+    });
+
+    watchAdBtn.textContent = '+10 Coins';
+    watchAdBtn.disabled = false;
   });
 
   // Redeem In-App Perks
