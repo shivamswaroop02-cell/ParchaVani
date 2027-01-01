@@ -567,7 +567,7 @@ if (cameraBtn && cameraInput) {
     reader.onloadend = async () => {
       try {
         const base64Data = reader.result.split(',')[1];
-        const res = await fetch('htpps://parchavani.onrender.com/api/scan-medicine', {
+        const res = await fetch('https://parchavani.onrender.com/api/scan-medicine', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
