@@ -528,28 +528,35 @@ if (geminiResult) {
 initStorage();
 let currentAudio = null;
 
-function speakText(text, lang = 'hi-IN') {
-  if (!text || !text.trim()) return;
+app.get('/api/tts', async (req, res) => {
+  const { text = '', lang = 'hi' } = req.query;
+  if (!text.trim()) return res.status(400).send('Text missing');
 
-  // 1. Pehle se chal rahi aawaz ko roko
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
+  try {
+    const tts = new MsEdgeTTS();
+    const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural';
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
+    const { audioStream } = tts.toStream(text.trim());
+    const chunks = [];
+
+    audioStream.on('data', (chunk) => chunks.push(chunk));
+    audioStream.on('end', () => {
+      const audioBuffer = Buffer.concat(chunks);
+      res.set('Content-Type', 'audio/mpeg');
+      res.set('Content-Length', audioBuffer.length);
+      res.set('Access-Control-Allow-Origin', '*');
+      res.send(audioBuffer);
+    });
+    audioStream.on('error', (err) => {
+      console.error('Edge TTS Stream Error:', err);
+      if (!res.headersSent) res.status(500).send('TTS stream error: ' + err.message);
+    });
+  } catch (err) {
+    console.error('Edge TTS Error:', err);
+    res.status(500).send('TTS failed: ' + err.message);
   }
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-  }
-
-  // 2. Poora text ek hi baar mein Render /api/tts (Edge TTS) se bajao
-  const shortLang = lang.split('-')[0] || 'hi';
-  const audioUrl = `https://parchavani.onrender.com/api/tts?text=${encodeURIComponent(text.trim())}&lang=${shortLang}`;
-
-  currentAudio = new Audio(audioUrl);
-  currentAudio.crossOrigin = 'anonymous';
-  currentAudio.play().catch((err) => {
-    console.error('TTS Play Error:', err);
-  });
-}
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`ParchaVani server running on port ${PORT}`);
