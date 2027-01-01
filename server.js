@@ -361,18 +361,18 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
 
   const model = 'gemini-3.5-flash-lite';
 
-  // Step 1: Google Search ke saath try karo (12s timeout)
-  const payloadWithSearch = {
-    contents: [{ parts: [{ text: prompt }] }],
-    tools: [{ google_search: {} }]
+  // Seedha fast call bina google_search tool ke (500 RPD free tier)
+  const payloadFast = {
+    contents: [{ parts: [{ text: prompt }] }]
   };
 
-  let result = await callGeminiOnce(model, payloadWithSearch, apiKey, 12000);
+  let result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
 
-  // Agar 503 (high demand) ho toh 1.5s ruk kar ek baar retry karo
-  if (!result.ok && result.code === 503) {
-    console.log('503 spike — retrying without search in 1.5s...');
+  // Agar 503 ya 429 aaye toh 1.5s ruk kar ek baar retry karo
+  if (!result.ok && (result.code === 503 || result.code === 429)) {
+    console.log(`${result.code} spike — retrying in 1.5s...`);
     await new Promise(r => setTimeout(r, 1500));
+    result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
   }
 
   // Step 2: Agar fail/timeout ho, toh turant bina Google Search ke call karo (super fast!)

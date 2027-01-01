@@ -6,6 +6,36 @@ const REWARDED_AD_ID = 'ca-app-pub-1762441101025588/3368540842';
 function getAdMob() {
   return window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.AdMob : null;
 }
+// Native Android Text-to-Speech (Web browser fallback ke saath)
+async function speakText(text, lang = 'hi-IN') {
+  if (!text || !text.trim()) return;
+
+  const TTS = window.Capacitor && window.Capacitor.Plugins
+    ? window.Capacitor.Plugins.TextToSpeech
+    : null;
+
+  if (TTS) {
+    try {
+      await TTS.stop();
+      await TTS.speak({
+        text: text,
+        lang: lang,
+        rate: 0.95,
+        pitch: 1.0,
+        volume: 1.0,
+        category: 'ambient'
+      });
+    } catch (err) {
+      console.error('Native TTS error:', err);
+    }
+  } else if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  }
+}
 
 // 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
 async function initAdMob() {
