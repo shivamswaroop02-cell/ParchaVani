@@ -443,3 +443,6 @@ body.theme-dark .rewards-modal-content {
   gap: 4px;
   white-space: nowrap;
 }
+body {
+  padding: bottom 70px;
+}

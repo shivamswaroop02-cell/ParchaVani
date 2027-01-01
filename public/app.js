@@ -13,14 +13,14 @@ async function initAdMob() {
   if (!AdMob) return; // वेब ब्राउज़र में होने पर क्रैश नहीं होगा
 
   try {
-    await AdMob.initialize({ initializeForTesting: true });
+    await AdMob.initialize({ initializeForTesting: false});
 
     await AdMob.showBanner({
       adId: BANNER_AD_ID,
       adSize: 'ADAPTIVE_BANNER',
       position: 'BOTTOM_CENTER',
       margin: 0,
-      isTesting: true,
+      isTesting: false,
     });
   } catch (err) {
     console.error('AdMob init/banner error:', err);
@@ -43,7 +43,7 @@ async function showRewardedAdForCoins(onRewardEarned) {
 
     await AdMob.prepareRewardVideoAd({
       adId: REWARDED_AD_ID,
-      isTesting: true,
+      isTesting: false,
     });
 
     await AdMob.showRewardVideoAd();
