@@ -239,7 +239,7 @@ async function explainMedicine(name) {
   explainResult.classList.remove('hidden');
   explainResult.innerHTML = `<p><em>Searching database for "${name}"...</em></p>`;
 
-  const res = await fetch('/api/explain', {
+ const res = await fetch('https://parchavani.onrender.com/api/explain', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: name, lang: currentLang })
