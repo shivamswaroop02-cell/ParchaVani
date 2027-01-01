@@ -526,6 +526,21 @@ if (geminiResult) {
 });
 
 initStorage();
+app.get('/api/tts', async (req, res) => {
+  const { text = '', lang = 'hi' } = req.query;
+  if (!text.trim()) return res.status(400).send('Text missing');
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text.slice(0, 180))}&tl=${lang}&client=tw-ob`;
+  try {
+    const response = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    res.set('Content-Type', 'audio/mpeg');
+    const buffer = await response.arrayBuffer();
+    res.send(Buffer.from(buffer));
+  } catch (err) {
+    res.status(500).send('TTS fetch failed');
+  }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`ParchaVani server running on port ${PORT}`);

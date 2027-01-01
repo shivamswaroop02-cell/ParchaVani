@@ -24,7 +24,7 @@ function speakText(text, lang = 'hi-IN') {
   // 2. Seedhe HTML5 Audio se TTS play karo (Android WebView mein 100% bajta hai)
   const shortLang = lang.split('-')[0] || 'hi';
   const cleanText = text.trim().slice(0, 180);
-  const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(cleanText)}&tl=${shortLang}&client=tw-ob`;
+  const audioUrl = `https://parchavani.onrender.com/api/tts?text=${encodeURIComponent(cleanText)}&lang=${shortLang}`;
 
   currentAudio = new Audio(audioUrl);
   currentAudio.play().catch((err) => {
