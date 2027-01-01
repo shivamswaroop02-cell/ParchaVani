@@ -16,24 +16,18 @@ async function speakText(text, lang = 'hi-IN') {
 
   if (TTS) {
     try {
-      await TTS.stop();
       await TTS.speak({
         text: text,
         lang: lang,
         rate: 0.95,
         pitch: 1.0,
-        volume: 1.0,
-        category: 'ambient'
+        volume: 1.0
       });
     } catch (err) {
-      console.error('Native TTS error:', err);
+      alert('TTS Error: ' + (err.message || JSON.stringify(err)));
     }
-  } else if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = lang;
-    utter.rate = 0.95;
-    window.speechSynthesis.speak(utter);
+  } else {
+    alert('TTS Plugin nahi mila! (window.Capacitor.Plugins.TextToSpeech missing)');
   }
 }
 
