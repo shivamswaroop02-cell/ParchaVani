@@ -1,6 +1,6 @@
-// Google Official TEST Ad IDs (Live होने पर अपनी रियल IDs से बदल देना)
-const BANNER_AD_ID = 'ca-app-pub-3940256099942544/6300978111';
-const REWARDED_AD_ID = 'ca-app-pub-3940256099942544/5224354917';
+// Google Real AdMob IDs (ParchaVani)
+const BANNER_AD_ID = 'ca-app-pub-1762441101025588/8101992773';
+const REWARDED_AD_ID = 'ca-app-pub-1762441101025588/3368540842';
 
 // Capacitor AdMob Plugin को सुरक्षित तरीके से एक्सेस करना
 function getAdMob() {
