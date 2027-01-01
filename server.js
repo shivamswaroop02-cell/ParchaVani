@@ -1,3 +1,9 @@
+const cors = require('cors');
+app.use(cors({
+  origin: '*',
+  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
