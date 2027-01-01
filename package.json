@@ -14,7 +14,8 @@
     "@capacitor/cli": "^9.2.1",
     "@capacitor/core": "^9.2.1",
     "cors": "^2.8.6",
-    "express": "^4.21.1"
+    "express": "^4.21.1",
+    "msedge-tts": "^2.1.1"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0"

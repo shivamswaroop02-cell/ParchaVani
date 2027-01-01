@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const{ MsEDgeTTS, OUTPUT_FORMAT}=require('msedge-tts');
 
 const app = express();
 const DATA_FILE = path.join(__dirname, 'data', 'medicines.json');
@@ -525,22 +526,30 @@ if (geminiResult) {
 });
 
 initStorage();
-app.get('/api/tts', async (req, res) => {
-  const { text = '', lang = 'hi' } = req.query;
-  if (!text.trim()) return res.status(400).send('Text missing');
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text.slice(0, 180))}&tl=${lang}&client=tw-ob`;
-  try {
-    const response = await fetch(url, {
-      headers: { 'User-Agent': 'Mozilla/5.0' }
-    });
-    res.set('Content-Type', 'audio/mpeg');
-    res.set('Access-Control-Allow-Origin', '*');
-    const buffer = await response.arrayBuffer();
-    res.send(Buffer.from(buffer));
-  } catch (err) {
-    res.status(500).send('TTS fetch failed');
+let currentAudio = null;
+
+function speakText(text, lang = 'hi-IN') {
+  if (!text || !text.trim()) return;
+
+  // 1. Pehle se chal rahi aawaz ko roko
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
   }
-});
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  // 2. Poora text ek hi baar mein Render /api/tts (Edge TTS) se bajao
+  const shortLang = lang.split('-')[0] || 'hi';
+  const audioUrl = `https://parchavani.onrender.com/api/tts?text=${encodeURIComponent(text.trim())}&lang=${shortLang}`;
+
+  currentAudio = new Audio(audioUrl);
+  currentAudio.crossOrigin = 'anonymous';
+  currentAudio.play().catch((err) => {
+    console.error('TTS Play Error:', err);
+  });
+}
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`ParchaVani server running on port ${PORT}`);
