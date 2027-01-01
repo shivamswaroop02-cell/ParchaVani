@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
-const{ MsEDgeTTS, OUTPUT_FORMAT}=require('msedge-tts');
+const{ MsEdgeTTS, OUTPUT_FORMAT}=require('msedge-tts');
 
 const app = express();
 const DATA_FILE = path.join(__dirname, 'data', 'medicines.json');
