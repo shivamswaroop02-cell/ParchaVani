@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
-const{ MsEdgeTTS, OUTPUT_FORMAT}=require('msedge-tts');
+const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 
 const app = express();
 const DATA_FILE = path.join(__dirname, 'data', 'medicines.json');
@@ -265,6 +265,7 @@ app.patch('/api/medicines/:id/toggle', (req, res) => {
   writeMedicines(medicines);
   res.json(med);
 });
+
 // API: Hide/Show (Archive/Restore) medicine from main list
 app.patch('/api/medicines/:id/archive', (req, res) => {
   const medicines = readMedicines();
@@ -277,7 +278,6 @@ app.patch('/api/medicines/:id/archive', (req, res) => {
   res.json(med);
 });
 
-// API: Key-Safe AI / Voice Medicine Explainer
 // Cache file for newly fetched medicines from OpenFDA
 const CACHE_FILE = path.join(__dirname, 'data', 'cache.json');
 
@@ -360,26 +360,19 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
   `.trim();
 
   const model = 'gemini-3.5-flash-lite';
-
-  // Seedha fast call bina google_search tool ke (500 RPD free tier)
   const payloadFast = {
     contents: [{ parts: [{ text: prompt }] }]
   };
 
   let result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
 
-  // Agar 503 ya 429 aaye toh 1.5s ruk kar ek baar retry karo
   if (!result.ok && (result.code === 503 || result.code === 429)) {
     console.log(`${result.code} spike — retrying in 1.5s...`);
     await new Promise(r => setTimeout(r, 1500));
     result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
   }
 
-  // Step 2: Agar fail/timeout ho, toh turant bina Google Search ke call karo (super fast!)
   if (!result.ok) {
-    const payloadFast = {
-      contents: [{ parts: [{ text: prompt }] }]
-    };
     result = await callGeminiOnce(model, payloadFast, apiKey, 12000);
   }
 
@@ -393,6 +386,7 @@ Respond ONLY in valid JSON with NO markdown code blocks, using these exact keys 
     return null;
   }
 }
+
 app.post('/api/scan-medicine', async (req, res) => {
   try {
     const { imageBase64, mimeType } = req.body;
@@ -436,10 +430,11 @@ If there is readable text, return the medicine name. Reply "UNKNOWN" only if com
     res.status(500).json({ error: 'Failed to scan medicine image' });
   }
 });
-// API: Upgraded Global Medicine Explainer (Local -> Saved -> Cache -> OpenFDA)
+
+// API: Upgraded Global Medicine Explainer (Local -> Saved -> Cache -> OpenFDA -> Gemini)
 app.post('/api/explain', async (req, res) => {
-  const { lang } = req.body; // lang can be 'en-IN' or 'hi-IN'
-  const query =(req.body.query || '').trim();
+  const { lang } = req.body;
+  const query = (req.body.query || '').trim();
   if (!query) {
     return res.status(400).json({ error: 'Please enter or speak a medicine name.' });
   }
@@ -450,7 +445,7 @@ app.post('/api/explain', async (req, res) => {
   const matchedKey = Object.keys(OFFLINE_GUIDE).find(
     k => normalized.includes(k) || (normalized.length >= 3 && k.includes(normalized))
   );
-  
+
   if (matchedKey) {
     return res.json({
       mode: 'offline-guide',
@@ -490,7 +485,7 @@ app.post('/api/explain', async (req, res) => {
     const fdaResult = await fetchFromOpenFDA(query);
     if (fdaResult) {
       cache[normalized] = fdaResult;
-      writeCache(cache); // Auto-save for future instant access
+      writeCache(cache);
       return res.json({
         mode: 'live-openfda',
         medicine: query,
@@ -502,18 +497,17 @@ app.post('/api/explain', async (req, res) => {
     console.error('OpenFDA fetch error:', err.message);
   }
 
-  // Layer 3: Gemini + Google Search Fallback
-console.log('Calling Gemini for:', query);
-const geminiResult = await askGeminiWithSearch(query, lang || 'hi-IN');
-if (geminiResult) {
+  // Layer 3: Gemini Fallback
+  console.log('Calling Gemini for:', query);
+  const geminiResult = await askGeminiWithSearch(query, lang || 'hi-IN');
   if (geminiResult) {
-  return res.json({
-    mode: 'ai-guide',
-    lang: lang || 'hi-IN',
-    ...geminiResult
-  });
-}
-}
+    return res.json({
+      mode: 'ai-guide',
+      lang: lang || 'hi-IN',
+      ...geminiResult
+    });
+  }
+
   // 5. Fallback if not found anywhere
   return res.json({
     mode: 'fallback',
@@ -526,66 +520,49 @@ if (geminiResult) {
 });
 
 initStorage();
-let currentAudio = null;
 
+// Helper: Generate Edge TTS audio buffer
+async function generateEdgeTTS(text, lang, res) {
+  try {
+    const tts = new MsEdgeTTS();
+    const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural';
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
+    const { audioStream } = tts.toStream(text.trim());
+    const chunks = [];
+
+    audioStream.on('data', (chunk) => chunks.push(chunk));
+    audioStream.on('end', () => {
+      const audioBuffer = Buffer.concat(chunks);
+      res.set('Content-Type', 'audio/mpeg');
+      res.set('Content-Length', audioBuffer.length);
+      res.set('Access-Control-Allow-Origin', '*');
+      res.send(audioBuffer);
+    });
+    audioStream.on('error', (err) => {
+      console.error('Edge TTS Stream Error:', err);
+      if (!res.headersSent) res.status(500).send('TTS stream error: ' + err.message);
+    });
+  } catch (err) {
+    console.error('Edge TTS Error:', err);
+    if (!res.headersSent) res.status(500).send('TTS failed: ' + err.message);
+  }
+}
+
+// GET /api/tts (browser testing ke liye)
 app.get('/api/tts', async (req, res) => {
   const { text = '', lang = 'hi' } = req.query;
   if (!text.trim()) return res.status(400).send('Text missing');
-  app.post('/api/tts', async (req, res) => {
+  await generateEdgeTTS(text, lang, res);
+});
+
+// POST /api/tts (app ke lambe text ke liye - bina URL limit ke)
+app.post('/api/tts', async (req, res) => {
   const { text = '', lang = 'hi' } = req.body || {};
   if (!text.trim()) return res.status(400).send('Text missing');
-
-  try {
-    const tts = new MsEdgeTTS();
-    const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural';
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-
-    const { audioStream } = tts.toStream(text.trim());
-    const chunks = [];
-
-    audioStream.on('data', (chunk) => chunks.push(chunk));
-    audioStream.on('end', () => {
-      const audioBuffer = Buffer.concat(chunks);
-      res.set('Content-Type', 'audio/mpeg');
-      res.set('Content-Length', audioBuffer.length);
-      res.set('Access-Control-Allow-Origin', '*');
-      res.send(audioBuffer);
-    });
-    audioStream.on('error', (err) => {
-      console.error('Edge TTS Stream Error:', err);
-      if (!res.headersSent) res.status(500).send('TTS stream error: ' + err.message);
-    });
-  } catch (err) {
-    console.error('Edge TTS Error:', err);
-    res.status(500).send('TTS failed: ' + err.message);
-  }
+  await generateEdgeTTS(text, lang, res);
 });
 
-  try {
-    const tts = new MsEdgeTTS();
-    const voice = lang === 'en' ? 'en-IN-NeerjaNeural' : 'hi-IN-SwaraNeural';
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-
-    const { audioStream } = tts.toStream(text.trim());
-    const chunks = [];
-
-    audioStream.on('data', (chunk) => chunks.push(chunk));
-    audioStream.on('end', () => {
-      const audioBuffer = Buffer.concat(chunks);
-      res.set('Content-Type', 'audio/mpeg');
-      res.set('Content-Length', audioBuffer.length);
-      res.set('Access-Control-Allow-Origin', '*');
-      res.send(audioBuffer);
-    });
-    audioStream.on('error', (err) => {
-      console.error('Edge TTS Stream Error:', err);
-      if (!res.headersSent) res.status(500).send('TTS stream error: ' + err.message);
-    });
-  } catch (err) {
-    console.error('Edge TTS Error:', err);
-    res.status(500).send('TTS failed: ' + err.message);
-  }
-});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`ParchaVani server running on port ${PORT}`);
