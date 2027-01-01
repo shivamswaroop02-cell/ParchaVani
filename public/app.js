@@ -23,14 +23,21 @@ async function speakText(text, lang = 'hi-IN') {
         pitch: 1.0,
         volume: 1.0
       });
+      return;
     } catch (err) {
-      alert('TTS Error: ' + (err.message || JSON.stringify(err)));
+      console.error('TTS Plugin failed, falling back to speechSynthesis:', err);
     }
-  } else {
-    alert('TTS Plugin nahi mila! (window.Capacitor.Plugins.TextToSpeech missing)');
+  }
+
+  // Website / WebView Fallback (jo website par chal raha hai)
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = lang;
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
   }
 }
-
 // 1. ऐप शुरू होते ही AdMob चालू करें और नीचे Banner दिखाएं
 async function initAdMob() {
   const AdMob = getAdMob();
@@ -349,7 +356,6 @@ if (explainBtn) {
 if (speakGuideBtn) {
   speakGuideBtn.addEventListener('click', () => {
     const lang = window.currentLang || 'hi-IN';
-    alert('Read Aloud clicked! Text: ' + (lastSpokenGuide ? lastSpokenGuide.slice(0, 40) : 'EMPTY'));
     if (lastSpokenGuide) {
       speakText(lastSpokenGuide, lang);
     } else {
