@@ -792,7 +792,16 @@ async function initMedicineReminders() {
   try {
     const perm = await LocalNotifications.requestPermissions();
     if (perm.display === 'granted') {
-      console.log('Medicine reminder permission granted');
+      // High-importance channel taaki sound + vibration + popup aaye
+      await LocalNotifications.createChannel({
+        id: 'parchavani_alarm_channel',
+        name: 'Medicine Alarms',
+        description: 'High priority medicine reminder alerts',
+        importance: 5, // MAX importance (Sound + Heads-up popup)
+        visibility: 1,
+        vibration: true
+      });
+      console.log('Medicine reminder channel created');
     }
   } catch (err) {
     console.error('Notification permission error:', err);
@@ -830,6 +839,7 @@ async function scheduleMedicineAlarm(med) {
       notifications: [
         {
           id: notifId,
+          channelId: 'parchavani_alarm_channel',
           title: '⏰ Dawai ka samay ho gaya!',
           body: `${med.name} (${med.dosage || '1 Tablet'}) — ${med.timing || med.slot}`,
           schedule: {
