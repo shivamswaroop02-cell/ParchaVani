@@ -794,12 +794,13 @@ async function initMedicineReminders() {
     if (perm.display === 'granted') {
       // High-importance channel taaki sound + vibration + popup aaye
       await LocalNotifications.createChannel({
-        id: 'parchavani_alarm_channel',
-        name: 'Medicine Alarms',
-        description: 'High priority medicine reminder alerts',
+        id: 'parchavani_loud_alarm_v2',
+        name: 'Loud Medicine Alarm',
+        description: 'Alarm sound for medicines',
         importance: 5, // MAX importance (Sound + Heads-up popup)
         visibility: 1,
-        vibration: true
+        vibration: true,
+        sound:'alarm.mp3' // Custom file in android/app/src/main/res/raw/alarm.mp3
       });
       console.log('Medicine reminder channel created');
     }
@@ -839,7 +840,8 @@ async function scheduleMedicineAlarm(med) {
       notifications: [
         {
           id: notifId,
-          channelId: 'parchavani_alarm_channel',
+          channelId: 'parchavani_loud_alarm_v2',
+          sound: 'alarm.mp3',
           title: '⏰ Dawai ka samay ho gaya!',
           body: `${med.name} (${med.dosage || '1 Tablet'}) — ${med.timing || med.slot}`,
           schedule: {
