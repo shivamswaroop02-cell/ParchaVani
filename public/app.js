@@ -55,7 +55,7 @@ async function initAdMob() {
       adSize: 'ADAPTIVE_BANNER',
       position: 'BOTTOM_CENTER',
       margin: 0,
-      isTesting: true,
+      isTesting: false ,
     });
   } catch (err) {
     console.error('AdMob init/banner error:', err);
